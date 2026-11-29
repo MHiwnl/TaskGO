@@ -11,6 +11,7 @@ const FAQ=[
   ['O que é o Plano Pro?','Um plano opcional para quem atende, de R$ 29,90 por mês, por cartão (renova sozinho) ou Pix (pago a cada mês). Com ele, a taxa nos serviços comuns e no recorrente cai para 10%, você aparece primeiro na busca da sua categoria com o selo Pro, recebe o Chamar agora antes e pode marcar até 20 categorias. Obras e ajuda rápida mantêm a taxa delas. Cancele quando quiser: o plano vale até o fim do mês pago.']
 ];
 function faqList(items){
-  return items.map((f,i)=>'<div class="faq-item" id="faq'+i+'"><button class="faq-q" aria-expanded="false" aria-controls="faqa'+i+'" onclick="toggleFaq('+i+')">'+f[0]+ic('plus')+'</button><div class="faq-a" id="faqa'+i+'"><div>'+f[1]+'</div></div></div>').join('');
+  return items.map((f,i)=>'<div class="faq-item" id="faq'+i+'"><button class="faq-q" aria-expanded="false" aria-controls="faqa'+i+'" data-click="toggleFaq" data-args="'+esc(JSON.stringify([i]))+'">'+f[0]+ic('plus')+'</button><div class="faq-a" id="faqa'+i+'"><div>'+f[1]+'</div></div></div>').join('');
 }
 function toggleFaq(i){const el=$('#faq'+i);if(!el)return;const aberto=el.classList.toggle('open');el.querySelector('.faq-q').setAttribute('aria-expanded',String(aberto));}
+acoes({toggleFaq});

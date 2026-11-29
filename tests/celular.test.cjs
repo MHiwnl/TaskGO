@@ -10,11 +10,12 @@ function montar(){
   const caixa={innerHTML:'',querySelector:()=>null,querySelectorAll:()=>[],contains:()=>false};
   const voz={textContent:''};
   const ctx={
-    document:{getElementById:i=>i==='celApp'?caixa:i==='celVoz'?voz:null,querySelector:s=>s==='.cel'?{}:null,activeElement:null},
+    document:{addEventListener(){},getElementById:i=>i==='celApp'?caixa:i==='celVoz'?voz:null,querySelector:s=>s==='.cel'?{}:null,activeElement:null},
     setTimeout:(f)=>{fila.set(++id,f);return id;},clearTimeout:(i)=>{fila.delete(i);},
     matchMedia:()=>({matches:true}),ic:()=>'',esc:s=>s,avatar:()=>'',
   };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(raiz,'js/core/acoes.js'),'utf8'),ctx);
   vm.runInContext(fs.readFileSync(path.join(raiz,'js/pages/celular.js'),'utf8'),ctx);
   const disparar=()=>{for(const [i,f] of [...fila]){fila.delete(i);f();}};
   return {ctx,voz,disparar};

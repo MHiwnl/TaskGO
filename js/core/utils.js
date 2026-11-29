@@ -29,7 +29,7 @@ function maskPhone(v){v=String(v).replace(/\D/g,'').slice(0,11);if(v.length<=10)
 function avatar(user,size){
   size=size||40;
   const st='width:'+size+'px;height:'+size+'px;font-size:'+Math.max(10,size*.36)+'px';
-  if(user&&user.photo)return '<img class="avatar" style="'+st+'" src="'+esc(user.photo)+'" alt="" onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'avatar\',style:this.getAttribute(\'style\'),textContent:'+esc(JSON.stringify(initials(user.name||'?')))+'}))">';
+  if(user&&user.photo)return '<img class="avatar" style="'+st+'" src="'+esc(user.photo)+'" alt="" data-error="avatarErro" data-args="'+esc(JSON.stringify([initials(user.name||'?')]))+'" data-com="el">';
   return '<div class="avatar" style="'+st+'">'+esc(initials(user?user.name:'?'))+'</div>';
 }
 /* Liga cada rótulo ao campo seguinte, para leitores de tela e para o clique no rótulo. */
@@ -106,3 +106,5 @@ function toast(msg,type){
   setTimeout(()=>{t.style.transition='.3s';t.style.opacity='0';t.style.transform='translateX(20px)';setTimeout(()=>t.remove(),320);},3200);
 }
 
+
+acoes({avatarErro(iniciais,img){img.replaceWith(Object.assign(document.createElement('div'),{className:'avatar',style:img.getAttribute('style'),textContent:iniciais}))}});

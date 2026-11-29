@@ -4,7 +4,7 @@ const ASSUNTOS_CONTATO=[['servico','Preciso de um serviço'],['profissional','Qu
 function formContato(){
   const pedido=route.q.assunto||'',cat=route.q.categoria?SERVICES.find(s=>s.id===route.q.categoria):null;
   const mensagem=cat?'Preciso de um serviço de '+cat.n+'. ':'';
-  return '<form id="contact-form" onsubmit="enviarContato(event)">'+
+  return '<form id="contact-form" data-submit="enviarContato" data-com="ev">'+
   '<div class="form-duas"><div class="field"><label for="contact-name">Nome</label><input class="input" id="contact-name" name="nome" required maxlength="120" autocomplete="name" placeholder="Seu nome completo"></div>'+
   '<div class="field"><label for="contact-email">E-mail</label><input class="input" id="contact-email" name="email" type="email" required maxlength="254" autocomplete="email" placeholder="voce@email.com"></div></div>'+
   '<div class="field"><label for="contact-subject">Assunto</label><select class="select" id="contact-subject" name="assunto" required>'+ASSUNTOS_CONTATO.map(a=>'<option'+(a[0]===pedido?' selected':'')+'>'+a[1]+'</option>').join('')+'</select></div>'+
@@ -33,3 +33,4 @@ async function enviarContato(e){
   }catch(error){if(status)status.textContent=error.message||'Falha de conexão. Seus campos foram mantidos para tentar novamente.';toast(error.message||'Falha de conexão. Tente novamente.','err');}
   finally{if(button)button.disabled=false;if(rotulo)rotulo.textContent='Enviar mensagem';}
 }
+acoes({enviarContato});

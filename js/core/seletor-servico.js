@@ -12,7 +12,7 @@ function seletorServico(o){
   return '<div class="field sel-svc" id="'+o.id+'-caixa">'+
     '<label id="'+o.id+'-rot" for="'+o.id+'-btn">'+esc(o.rotulo||'Serviço')+'</label>'+
     '<input type="hidden" id="'+o.id+'"'+(o.nome?' name="'+o.nome+'"':'')+' value="'+esc(s.valor)+'">'+
-    '<button type="button" class="sel-svc-gatilho" id="'+o.id+'-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+o.id+'-painel" onclick="alternarSeletorServico(\''+o.id+'\')">'+
+    '<button type="button" class="sel-svc-gatilho" id="'+o.id+'-btn" aria-haspopup="listbox" aria-expanded="false" aria-controls="'+o.id+'-painel" data-click="alternarSeletorServico" data-args="'+esc(JSON.stringify([o.id]))+'">'+
       conteudoGatilhoServico(s.valor)+'</button>'+
     '<div class="sel-svc-painel" id="'+o.id+'-painel" hidden></div>'+
     (o.dica?'<div class="hint">'+o.dica+'</div>':'')+'</div>';
@@ -28,7 +28,7 @@ function alternarSeletorServico(id){
   p.hidden=false;$('#'+id+'-btn').setAttribute('aria-expanded','true');
   p.innerHTML='<div class="sel-svc-busca">'+ic('search')+
     '<input class="input" id="'+id+'-q" type="search" role="combobox" aria-expanded="true" aria-controls="'+id+'-lista" aria-autocomplete="list" aria-label="Buscar serviço" placeholder="Buscar: tomada, pia, aula de inglês..." autocomplete="off" spellcheck="false" '+
-    'oninput="SELS[\''+id+'\'].busca=this.value;pintarListaServicos(\''+id+'\')" onkeydown="teclaSeletorServico(event,\''+id+'\')"></div>'+
+    'data-input="buscaServicoSel" data-keydown="teclaSeletorSel" data-args="'+esc(JSON.stringify([id]))+'" data-com="ev"></div>'+
     '<ul class="sel-svc-lista" id="'+id+'-lista" role="listbox" aria-labelledby="'+id+'-rot"></ul>';
   pintarListaServicos(id);
   $('#'+id+'-q').focus({preventScroll:true});
@@ -53,7 +53,7 @@ function pintarListaServicos(id){
   if(!s.visiveis.includes(s.ativo))s.ativo=s.visiveis[0]||null;
   lista.innerHTML=grupos.length?grupos.map(g=>'<li class="sel-svc-grupo" role="presentation">'+esc(g[0])+'</li>'+
     g[1].map(x=>'<li role="option" id="'+id+'-op-'+x.id+'" class="sel-svc-op'+(x.id===s.valor?' marcado':'')+(x.id===s.ativo?' ativo':'')+'" aria-selected="'+(x.id===s.valor)+'" '+
-      'onpointerdown="event.preventDefault()" onpointermove="ativarOpcaoServico(\''+id+'\',\''+x.id+'\')" onclick="escolherServicoSel(\''+id+'\',\''+x.id+'\')">'+
+      'data-pointerdown="opcaoServicoPressionar" data-pointermove="ativarOpcaoServico" data-click="escolherServicoSel" data-args="'+esc(JSON.stringify([id,x.id]))+'" data-com="ev">'+
       ic(x.ico,'ic-svc-'+x.id)+'<span>'+esc(x.n)+'</span>'+(x.id===s.valor?ic('check','sel-svc-ok'):'')+'</li>').join('')).join(''):
     '<li class="sel-svc-nada" role="presentation">Nenhum serviço com "'+esc(s.busca)+'". Tente outra palavra.</li>';
   marcarOpcaoAtiva(id,true);
@@ -82,3 +82,4 @@ function escolherServicoSel(id,servico){
   fecharSeletorServico(id,true);
   if(s.aoMudar&&typeof window[s.aoMudar]==='function')window[s.aoMudar]();
 }
+acoes({alternarSeletorServico,buscaServicoSel(id){SELS[id].busca=this.value;pintarListaServicos(id)},teclaSeletorSel(id,ev){teclaSeletorServico(ev,id)},opcaoServicoPressionar(id,servico,ev){ev.preventDefault()},ativarOpcaoServico,escolherServicoSel});

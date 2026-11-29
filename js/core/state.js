@@ -67,8 +67,8 @@ async function openNotif(id){
   const destino=typeof rotaDaNotif==='function'?rotaDaNotif(n):n.route;
   if(destino){if(typeof chatAtivo!=='undefined'&&/^\/app\/mensagens/.test(destino)&&n.pedidoId)chatAtivo=n.pedidoId;go(destino);return;}
   render();
-  openModal('<div class="modal-head"><div><h3>'+esc(n.t||'Notificação')+'</h3><p>'+dt(n.ts)+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<p class="t2" style="white-space:pre-line">'+esc(n.d||'')+'</p><div class="pag-form-acoes"><button class="btn btn-primary" onclick="closeModal()">Entendi</button></div>');
+  openModal('<div class="modal-head"><div><h3>'+esc(n.t||'Notificação')+'</h3><p>'+dt(n.ts)+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="fecharModal">'+ic('x')+'</button></div>'+
+    '<p class="t2" style="white-space:pre-line">'+esc(n.d||'')+'</p><div class="pag-form-acoes"><button class="btn btn-primary" data-click="fecharModal">Entendi</button></div>');
 }
 async function markAllNotifsRead(){
   if(!DEMO_MODE){try{await marcarTodasNotificacoesLidas();}catch(error){toast(error.message||'Falha ao atualizar as notificacoes.','err');return;}}
@@ -119,3 +119,4 @@ function toggleTheme(){
   transicao.finished.catch(()=>{}).finally(()=>raiz.classList.remove('tema-trocando'));
 }
 
+acoes({fecharModal(){closeModal()}});

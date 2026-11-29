@@ -3,7 +3,7 @@ const NAV=[['home','Início'],['servicos','Serviços'],['como-funciona','Como Fu
 function themeBtn(){
   const dark=document.documentElement.getAttribute('data-theme')==='dark';
   const rotulo=dark?'Usar tema claro':'Usar tema escuro';
-  return '<button class="icon-btn" data-fk="tema" onclick="toggleTheme()" title="'+rotulo+'" aria-label="'+rotulo+'">'+ic(dark?'sun':'moon')+'</button>';
+  return '<button class="icon-btn" data-fk="tema" data-click="toggleTheme" title="'+rotulo+'" aria-label="'+rotulo+'">'+ic(dark?'sun':'moon')+'</button>';
 }
 function bellBtn(){
   const unreadCount=me()?myNotifs().filter(n=>!n.read).length:0;
@@ -39,22 +39,22 @@ function header(){
           menuConta(u)
         : '<a class="btn btn-ghost btn-sm" href="#/entrar">'+ic('user')+' Entrar</a>'+
           '<a class="btn btn-ghost btn-sm nav-participar" href="#/entrar?tipo=profissional">Criar conta</a>')+
-      '<button class="icon-btn burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="mnav" onclick="toggleMenu()">'+ic('menu')+'</button>'+
+      '<button class="icon-btn burger" id="burger" aria-label="Abrir menu" aria-expanded="false" aria-controls="mnav" data-click="toggleMenu">'+ic('menu')+'</button>'+
     '</div></nav></div></header>'+
-    '<nav class="mobile-nav" id="mnav" aria-label="Menu">'+NAV.map(([p,l])=>'<a href="#/'+p+'" onclick="toggleMenu()">'+l+'</a>').join('')+
-            (u?'<a href="#/app" onclick="toggleMenu()">Minha área</a><a href="#/painel" onclick="toggleMenu()">Perfil</a><a href="javascript:void(0)" onclick="toggleMenu();logout()">Sair da conta</a>':'<a href="#/entrar" onclick="toggleMenu()">Entrar / Criar conta</a>')+
-      '<a href="#/ajuda" onclick="toggleMenu()">Ajuda</a><a href="#/contato" onclick="toggleMenu()">Contato</a></nav>';
+    '<nav class="mobile-nav" id="mnav" aria-label="Menu">'+NAV.map(([p,l])=>'<a href="#/'+p+'" data-click="toggleMenu">'+l+'</a>').join('')+
+            (u?'<a href="#/app" data-click="toggleMenu">Minha área</a><a href="#/painel" data-click="toggleMenu">Perfil</a><a href="#" data-click="sairMenuMobile" data-com="ev">Sair da conta</a>':'<a href="#/entrar" data-click="toggleMenu">Entrar / Criar conta</a>')+
+      '<a href="#/ajuda" data-click="toggleMenu">Ajuda</a><a href="#/contato" data-click="toggleMenu">Contato</a></nav>';
 }
 /* Menu da conta no cabeçalho: o nome abre as opções Painel e Sair. */
 function menuConta(u){
   const nome=esc(String(u.name||'Minha conta').trim().split(/\s+/)[0]);
   return '<div class="conta"><span id="contaContexto" class="leitor">Conta de '+esc(u.name||'')+'</span>'+
-    '<button type="button" class="btn btn-ghost btn-sm conta-botao" id="contaBotao" data-fk="conta" aria-haspopup="menu" aria-expanded="false" aria-controls="contaMenu" aria-describedby="contaContexto" onclick="alternarMenuConta()"><span aria-hidden="true">'+avatar(u,22)+'</span><span class="conta-nome">'+nome+'</span>'+ic('chevDown')+'</button>'+
+    '<button type="button" class="btn btn-ghost btn-sm conta-botao" id="contaBotao" data-fk="conta" aria-haspopup="menu" aria-expanded="false" aria-controls="contaMenu" aria-describedby="contaContexto" data-click="alternarMenuConta"><span aria-hidden="true">'+avatar(u,22)+'</span><span class="conta-nome">'+nome+'</span>'+ic('chevDown')+'</button>'+
     '<div class="conta-menu" id="contaMenu" role="menu" aria-labelledby="contaBotao" hidden>'+
-      (route.page==='app'?'':'<a role="menuitem" href="#/app" onclick="fecharMenuConta()">'+ic('grid')+(u.role==='administrador'?'Administração':'Minha área')+'</a>')+
-      (route.page==='painel'&&route.sub!=='config'?'':'<a role="menuitem" href="#/painel" onclick="fecharMenuConta()">'+ic('user')+'Perfil</a>')+
-      (route.page==='painel'&&route.sub==='config'?'':'<a role="menuitem" href="#/painel/config" onclick="fecharMenuConta()">'+ic('cog')+'Configurações</a>')+
-      '<button type="button" role="menuitem" onclick="logout()">'+ic('logout')+'Sair da conta</button>'+
+      (route.page==='app'?'':'<a role="menuitem" href="#/app" data-click="fecharMenuConta">'+ic('grid')+(u.role==='administrador'?'Administração':'Minha área')+'</a>')+
+      (route.page==='painel'&&route.sub!=='config'?'':'<a role="menuitem" href="#/painel" data-click="fecharMenuConta">'+ic('user')+'Perfil</a>')+
+      (route.page==='painel'&&route.sub==='config'?'':'<a role="menuitem" href="#/painel/config" data-click="fecharMenuConta">'+ic('cog')+'Configurações</a>')+
+      '<button type="button" role="menuitem" data-click="sairConta">'+ic('logout')+'Sair da conta</button>'+
     '</div></div>';
 }
 function alternarMenuConta(forcar){
@@ -122,3 +122,5 @@ function footer(){
   '</div></footer>';
 }
 
+
+acoes({toggleTheme,toggleMenu,alternarMenuConta,fecharMenuConta,sairMenuMobile(ev){ev.preventDefault();toggleMenu();logout()},sairConta(){logout()}});

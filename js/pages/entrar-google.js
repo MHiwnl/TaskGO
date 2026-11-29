@@ -17,7 +17,7 @@ function blocoGoogle(){
   setTimeout(montarBotaoGoogle,0);
   const ou='<div class="google-ou"><span>'+(criar?'ou preencha os dados':'ou')+'</span></div>';
   return '<div id="googleBloco" class="google-bloco'+(criar?' no-topo':'')+'">'+(criar?'':ou)+
-    '<button type="button" class="btn btn-block btn-lg btn-google" id="googleProprio" onclick="googleSemConfiguracao()">'+LOGO_GOOGLE+'<span>'+(criar?'Criar conta com Google':'Entrar com Google')+'</span></button>'+
+    '<button type="button" class="btn btn-block btn-lg btn-google" id="googleProprio" data-click="googleSemConfiguracao">'+LOGO_GOOGLE+'<span>'+(criar?'Criar conta com Google':'Entrar com Google')+'</span></button>'+
     '<div id="googleBotao" class="google-botao" hidden></div>'+
     (criar?'<p class="hint google-dica">Cria a conta com o e-mail do Google. Depois, entre por "Entrar com Google".</p>':'<p class="hint google-dica">Para contas criadas com o Google.</p>')+(criar?ou:'')+'</div>';
 }
@@ -54,14 +54,14 @@ async function entrarComGoogle(credencial,extra){
 }
 function pedirTipoGoogle(d){
   const pro=A.role==='profissional';
-  openModal('<div class="modal-head"><div><h3>Falta pouco'+(d.nome?', '+esc(d.nome.split(' ')[0]):'')+'</h3><p>Conta nova com '+esc(d.email)+'.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<form onsubmit="concluirCadastroGoogle(event)">'+
+  openModal('<div class="modal-head"><div><h3>Falta pouco'+(d.nome?', '+esc(d.nome.split(' ')[0]):'')+'</h3><p>Conta nova com '+esc(d.email)+'.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<form data-submit="concluirCadastroGoogle" data-com="ev">'+
     '<div class="role-pick" role="radiogroup" aria-label="Como você quer usar a TaskGO">'+
-      '<label class="role-opt"><input type="radio" name="gTipo" value="cliente" class="leitor"'+(pro?'':' checked')+' onchange="document.getElementById(\'gCategoria\').hidden=true">'+ic('user')+'<b>Quero contratar</b><span>Sou cliente</span></label>'+
-      '<label class="role-opt"><input type="radio" name="gTipo" value="profissional" class="leitor"'+(pro?' checked':'')+' onchange="document.getElementById(\'gCategoria\').hidden=false">'+ic('wrench')+'<b>Quero trabalhar</b><span>Sou profissional</span></label>'+
+      '<label class="role-opt"><input type="radio" name="gTipo" value="cliente" class="leitor"'+(pro?'':' checked')+' data-change="gTipoCliente">'+ic('user')+'<b>Quero contratar</b><span>Sou cliente</span></label>'+
+      '<label class="role-opt"><input type="radio" name="gTipo" value="profissional" class="leitor"'+(pro?' checked':'')+' data-change="gTipoProfissional">'+ic('wrench')+'<b>Quero trabalhar</b><span>Sou profissional</span></label>'+
     '</div>'+
     '<div id="gCategoria"'+(pro?'':' hidden')+'>'+seletorServico({id:'gServico',rotulo:'Categoria principal',atual:SERVICES[0].id})+'</div>'+
-    '<div class="field"><label for="gTelefone">Telefone / WhatsApp</label><input class="input" id="gTelefone" type="tel" autocomplete="tel" required placeholder="(81) 90000-0000" oninput="this.value=maskPhone(this.value)"></div>'+
+    '<div class="field"><label for="gTelefone">Telefone / WhatsApp</label><input class="input" id="gTelefone" type="tel" autocomplete="tel" required placeholder="(81) 90000-0000" data-input="telefoneMascara"></div>'+
     '<label class="muted lp-auth-check lp-auth-terms"><input type="checkbox" id="gMaior" required> Tenho 18 anos ou mais.</label>'+
     '<label class="muted lp-auth-check lp-auth-terms"><input type="checkbox" required> Li e aceito os <a href="#/legal/termos" class="lp-auth-link">Termos de Uso</a> e a <a href="#/legal/privacidade" class="lp-auth-link">Política de Privacidade</a>.</label>'+
     '<button class="btn btn-grad btn-block btn-lg" style="margin-top:14px">Criar conta</button></form>');
@@ -72,3 +72,4 @@ function concluirCadastroGoogle(e){
   if(tipo==='profissional'&&!$('#gServico').value)return toast('Escolha a sua categoria principal.','err');
   entrarComGoogle(googleCredencial,{tipo,telefone:$('#gTelefone').value,service:tipo==='profissional'?$('#gServico').value:null,maiorDeIdade:$('#gMaior').checked});
 }
+acoes({googleSemConfiguracao,closeModal,concluirCadastroGoogle,gTipoCliente(){document.getElementById('gCategoria').hidden=true},gTipoProfissional(){document.getElementById('gCategoria').hidden=false},telefoneMascara(){this.value=maskPhone(this.value)}});

@@ -32,7 +32,7 @@ function dashCarteira(){
   if(financePageUserId!==me()?.id){financePageData=null;financePageError='';financePageUserId=me()?.id||null;}
   if(!financePageData&&!financePageLoading)carregarCarteiraFinanceira();
   const body=financePageLoading?'<div class="card" role="status">Consultando carteira no servidor…</div>':
-    financePageError?'<div class="card"><h2 class="sub">Carteira indisponível</h2><p class="muted" style="margin-top:10px">'+esc(financePageError)+'</p><button class="btn btn-ghost" onclick="financePageData=null;financePageError=\'\';carregarCarteiraFinanceira()">Tentar novamente</button></div>':
+    financePageError?'<div class="card"><h2 class="sub">Carteira indisponível</h2><p class="muted" style="margin-top:10px">'+esc(financePageError)+'</p><button class="btn btn-ghost" data-click="carteiraTentarNovamente">Tentar novamente</button></div>':
     !financePageData?'<div class="card">Entre novamente com uma conta persistida para consultar a carteira.</div>':
     '<div class="grid g3" style="margin-bottom:18px">'+[['Disponível',financePageData.wallet.disponivel],['Pendente',financePageData.wallet.pendente],['Bloqueado',financePageData.wallet.bloqueado]].map(item=>'<div class="card"><span class="muted">'+item[0]+'</span><h2 class="sub" style="margin-top:8px">'+money(item[1])+'</h2></div>').join('')+'</div>'+ 
         '<div class="card"><h2 class="sub">Extrato</h2>'+(financePageData.transactions.content?.length?financePageData.transactions.content.map(tx=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)"><span>'+esc(TX_ROTULO[tx.tipo]||tx.tipo)+' · '+esc(statusTx(tx.status))+'</span><b>'+money(tx.valor)+'</b></div>').join(''):'<p class="muted" style="margin-top:10px">Nenhuma movimentação registrada no servidor.</p>')+'</div>'+ 
@@ -42,7 +42,7 @@ function dashCarteira(){
 
 function dashIndicacoes(){
   return dashHead('Indique a TaskGO','Conhece alguém que trabalha bem ou precisa de um serviço? Mande o link.')+
-    '<div class="card"><p class="t2">taskgohq.com.br</p><button class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="copiarLinkTaskgo()">'+ic('copy')+'Copiar link</button></div>';
+    '<div class="card"><p class="t2">taskgohq.com.br</p><button class="btn btn-ghost btn-sm" style="margin-top:14px" data-click="copiarLinkTaskgo">'+ic('copy')+'Copiar link</button></div>';
 }
 
 async function concluirServico(id){
@@ -56,3 +56,4 @@ async function concluirServico(id){
   catch(error){toast(error.message||'O servidor não confirmou a conclusão do serviço.','err');}
 }
 function copiarLinkTaskgo(){navigator.clipboard.writeText('https://taskgohq.com.br').then(()=>toast('Link copiado','ok')).catch(()=>toast('Copie o endereço: taskgohq.com.br','ok'));}
+acoes({carteiraTentarNovamente(){financePageData=null;financePageError='';carregarCarteiraFinanceira()},copiarLinkTaskgo});

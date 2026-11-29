@@ -94,9 +94,9 @@ t('contratar: local separado dos detalhes (agendar, obra e recorrente)',async()=
   await js("W.oferta=150;W.notes='Tomada da cozinha sem energia';wGo(5);1");await espera(500);
   assert.match(await texto(),/Confira e envie/);
   /* Mudar: endereço volta ao Local; Quando e Descrição, aos Detalhes; valor, ao Valor. */
-  const mudar=rotulo=>js("(()=>{const d=[...document.querySelectorAll('.resumo-pedido>div')].find(x=>x.querySelector('dt').textContent==='"+rotulo+"');return d?d.querySelector('.resumo-mudar').getAttribute('onclick'):null})()");
-  assert.match(await mudar('Endereço'),/W\.step=2;/);assert.match(await mudar('Quando'),/W\.step=3;/);
-  assert.match(await mudar('Descrição'),/W\.step=3;/);assert.match(await mudar('Você oferece'),/W\.step=4;/);
+  const mudar=rotulo=>js("(()=>{const d=[...document.querySelectorAll('.resumo-pedido>div')].find(x=>x.querySelector('dt').textContent==='"+rotulo+"');return d?d.querySelector('.resumo-mudar').dataset.args:null})()");
+  assert.match(await mudar('Endereço'),/^\[2\]$/);assert.match(await mudar('Quando'),/^\[3\]$/);
+  assert.match(await mudar('Descrição'),/^\[3\]$/);assert.match(await mudar('Você oferece'),/^\[4\]$/);
   await js("W.step=2;render();1");await espera(400);assert.match(await texto(),/Onde é o atendimento/);
   /* Obra: mesma divisão. */
   await js("W=W_VAZIO();W.modo='obra';W.service='reforma';W.addrId='outro';W.step=2;render();1");await espera(500);
@@ -107,12 +107,12 @@ t('contratar: local separado dos detalhes (agendar, obra e recorrente)',async()=
   await js("W.notes='Reformar a cozinha: trocar 12 m² de piso e a bancada';wGo(4);1");await espera(500);
   assert.match(await texto(),/Até quanto pretende gastar/);
   await js("W.oferta=8000;wGo(5);1");await espera(500);assert.match(await texto(),/Confira e envie/);
-  assert.match(await mudar('Endereço'),/W\.step=2;/);assert.match(await mudar('Quer começar'),/W\.step=3;/);
-  assert.match(await mudar('O que fazer'),/W\.step=3;/);assert.match(await mudar('Até quanto gastar'),/W\.step=4;/);
+  assert.match(await mudar('Endereço'),/^\[2\]$/);assert.match(await mudar('Quer começar'),/^\[3\]$/);
+  assert.match(await mudar('O que fazer'),/^\[3\]$/);assert.match(await mudar('Até quanto gastar'),/^\[4\]$/);
   /* Recorrente: repetição volta ao Valor. */
   await js("W=W_VAZIO();W.modo='agendar';W.service='limpeza';W.addr='Rua A, 1';W.lat=-8.05;W.lng=-34.9;W.oferta=120;W.rec={vezes:4,dias:[1],hora:'08:00',inicio:'2030-01-07'};W.step=5;render();1");await espera(500);
   assert.match(await texto(),/Confira e envie/);
-  assert.match(await mudar('Endereço'),/W\.step=2;/);assert.match(await mudar('Repetição'),/W\.step=4;/);
+  assert.match(await mudar('Endereço'),/^\[2\]$/);assert.match(await mudar('Repetição'),/^\[4\]$/);
   /* Pedido reaproveitado abre direto no Conferir. */
   assert.equal(await js("PASSOS.agendar[PASSOS.agendar.length-1]"),'confirmar');
 });

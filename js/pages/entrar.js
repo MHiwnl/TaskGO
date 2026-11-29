@@ -37,22 +37,22 @@ function pageEntrar(){
     '<a class="btn btn-ghost btn-block" href="?demo=1&role=profissional#/app/inicio">'+ic('wrench')+'Entrar como profissional (Carlos)</a></div>':'')+
   (/contratar/.test(route.q.next||'')?'<p class="aviso-linha" role="status">Entre na sua conta para contratar um serviço.</p>':'')+
   '<p class="muted lp-auth-sub">'+(isLogin?'Acesse seu painel TaskGO.':'Leva menos de 1 minuto e é grátis.')+'</p>'+
-  '<div class="tabs"><button data-fk="aba-entrar" aria-pressed="'+isLogin+'" class="'+(isLogin?'active':'')+'" onclick="A.mode=\'login\';render()">Entrar</button>'+
-  '<button data-fk="aba-criar" aria-pressed="'+!isLogin+'" class="'+(!isLogin?'active':'')+'" onclick="A.mode=\'signup\';render()">Criar conta</button></div>'+
+  '<div class="tabs"><button data-fk="aba-entrar" aria-pressed="'+isLogin+'" class="'+(isLogin?'active':'')+'" data-click="entrarModoLogin">Entrar</button>'+
+  '<button data-fk="aba-criar" aria-pressed="'+!isLogin+'" class="'+(!isLogin?'active':'')+'" data-click="entrarModoCriar">Criar conta</button></div>'+
 
   (!isLogin?blocoGoogle():'')+
-  '<form onsubmit="doAuth(event)">'+
+  '<form data-submit="doAuth" data-com="ev">'+
   (!isLogin?'<div class="role-pick" role="group" aria-label="Como você quer usar a TaskGO">'+
-    '<button type="button" data-fk="papel-cliente" aria-pressed="'+(A.role==='cliente')+'" class="role-opt '+(A.role==='cliente'?'sel':'')+'" onclick="A.role=\'cliente\';render()">'+ic('user')+'<b>Quero contratar</b><span>Sou cliente</span></button>'+
-    '<button type="button" data-fk="papel-profissional" aria-pressed="'+(A.role==='profissional')+'" class="role-opt '+(A.role==='profissional'?'sel':'')+'" onclick="A.role=\'profissional\';render()">'+ic('wrench')+'<b>Quero trabalhar</b><span>Sou profissional</span></button>'+
+    '<button type="button" data-fk="papel-cliente" aria-pressed="'+(A.role==='cliente')+'" class="role-opt '+(A.role==='cliente'?'sel':'')+'" data-click="papelCliente">'+ic('user')+'<b>Quero contratar</b><span>Sou cliente</span></button>'+
+    '<button type="button" data-fk="papel-profissional" aria-pressed="'+(A.role==='profissional')+'" class="role-opt '+(A.role==='profissional'?'sel':'')+'" data-click="papelProfissional">'+ic('wrench')+'<b>Quero trabalhar</b><span>Sou profissional</span></button>'+
   '</div>'+
   '<div class="field"><label for="auth-name">Nome completo</label><input class="input" id="auth-name" name="name" autocomplete="name" required placeholder="Como no seu documento"></div>'+
-  '<div class="field"><label for="auth-cpf">CPF</label><input class="input" id="auth-cpf" name="cpf" inputmode="numeric" required placeholder="000.000.000-00" oninput="this.value=maskCPF(this.value)" aria-describedby="auth-cpf-dica"><small class="hint" id="auth-cpf-dica">Usado na verificação de identidade.</small></div>'+
-  '<div class="field"><label for="auth-phone">Telefone / WhatsApp</label><input class="input" id="auth-phone" name="phone" type="tel" autocomplete="tel" required placeholder="(81) 90000-0000" oninput="this.value=maskPhone(this.value)"></div>'+
+  '<div class="field"><label for="auth-cpf">CPF</label><input class="input" id="auth-cpf" name="cpf" inputmode="numeric" required placeholder="000.000.000-00" data-input="cpfMascara" aria-describedby="auth-cpf-dica"><small class="hint" id="auth-cpf-dica">Usado na verificação de identidade.</small></div>'+
+  '<div class="field"><label for="auth-phone">Telefone / WhatsApp</label><input class="input" id="auth-phone" name="phone" type="tel" autocomplete="tel" required placeholder="(81) 90000-0000" data-input="telefoneMascara"></div>'+
   (A.role==='profissional'?seletorServico({id:'auth-service',nome:'service',rotulo:'Categoria principal',dica:'Depois, em Configurações, você marca as outras categorias que sabe fazer.'}):'')
   :'')+
   '<div class="field"><label for="auth-email">E-mail</label><input class="input" id="auth-email" type="email" name="email" autocomplete="email" required placeholder="voce@email.com"></div>'+
-  '<div class="field"><label for="auth-pass">Senha</label><div class="password-field"><input class="input" id="auth-pass" type="password" name="pass" required'+(isLogin?' autocomplete="current-password"':' minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 caracteres ou mais" oninput="conferirSenhaCampo(this,(document.getElementById(\'auth-email\')||{}).value,(document.getElementById(\'auth-name\')||{}).value)"')+'><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false" onclick="alternarVisibilidadeSenha(this)">'+ic('eye')+'</button></div>'+(isLogin?'':blocoRegrasSenha('auth-pass'))+'</div>'+
+  '<div class="field"><label for="auth-pass">Senha</label><div class="password-field"><input class="input" id="auth-pass" type="password" name="pass" required'+(isLogin?' autocomplete="current-password"':' minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 caracteres ou mais" data-input="senhaConferirCadastro"')+'><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false" data-click="alternarVisibilidadeSenha" data-com="el">'+ic('eye')+'</button></div>'+(isLogin?'':blocoRegrasSenha('auth-pass'))+'</div>'+
   (isLogin?'<div class="lp-auth-row"><label class="muted lp-auth-check"><input type="checkbox" checked> Lembrar de mim</label><a href="#/recuperar" class="lp-auth-link">Esqueci a senha</a></div>'
   :'<label class="muted lp-auth-check lp-auth-terms"><input type="checkbox" name="maior" required> Tenho 18 anos ou mais.</label>'+
    '<label class="muted lp-auth-check lp-auth-terms"><input type="checkbox" required> Li e aceito os <a href="#/legal/termos" class="lp-auth-link">Termos de Uso</a> e a <a href="#/legal/privacidade" class="lp-auth-link">Política de Privacidade</a>.</label>')+
@@ -90,8 +90,8 @@ function telaRecuperacaoEnviada(){
       '<li><b>Crie a senha nova</b><span>Depois, entre na TaskGO com ela.</span></li>'+
     '</ol>'+
     '<a href="#/entrar" class="btn btn-grad btn-block">Voltar para entrar</a>'+
-    '<div class="recuperacao-de-novo"><button type="button" class="btn btn-ghost btn-sm" '+(falta?'disabled':'')+' onclick="reenviarRecuperacao()">'+(falta?'Enviar de novo em '+falta+' s':'Não chegou? Enviar de novo')+'</button>'+
-    '<button type="button" class="btn btn-ghost btn-sm" onclick="recuperacaoEnviada=\'\';render()">Usar outro e-mail</button></div>'+
+    '<div class="recuperacao-de-novo"><button type="button" class="btn btn-ghost btn-sm" '+(falta?'disabled':'')+' data-click="reenviarRecuperacao">'+(falta?'Enviar de novo em '+falta+' s':'Não chegou? Enviar de novo')+'</button>'+
+    '<button type="button" class="btn btn-ghost btn-sm" data-click="recuperacaoNovoEnvio">Usar outro e-mail</button></div>'+
     '<p id="recovery-status" role="status" aria-live="polite" class="lp-auth-status"></p></div></div></div>';
 }
 function contarEsperaRecuperacao(){
@@ -112,8 +112,8 @@ function pageRecuperar(){
   const token=route.q.token||'';
   if(!token&&recuperacaoEnviada)return telaRecuperacaoEnviada();
   return '<div class="auth-wrap"><div class="auth-side"><p class="lp-auth-slogan">Recupere o acesso à sua conta</p><p class="muted">Os links são individuais, temporários e podem ser usados uma única vez.</p></div><div class="auth-main"><div class="auth-card"><h1 class="lp-auth-title">'+(token?(route.q.convite?'Bem-vindo à equipe':'Criar nova senha'):'Esqueceu sua senha?')+'</h1><p class="muted lp-auth-sub">'+(token?(route.q.convite?'Crie a senha da sua conta de suporte. Depois é só entrar com o seu e-mail e ela.':'Escolha uma nova senha para sua conta.'):'Digite o e-mail da sua conta. Vamos mandar um link para você criar uma senha nova.')+'</p>'+
-  (token?'<form onsubmit="redefinirSenha(event)"><div class="field"><label for="nova-senha">Nova senha</label><input class="input" id="nova-senha" name="novaSenha" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 caracteres ou mais" oninput="conferirSenhaCampo(this)">'+blocoRegrasSenha('nova-senha')+'</div><div class="field"><label for="confirmar-senha">Confirme a nova senha</label><input class="input" id="confirmar-senha" name="confirmarSenha" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div><button class="btn btn-grad btn-block" type="submit">Redefinir senha</button></form>'
-  :'<form onsubmit="solicitarRecuperacao(event)"><div class="field"><label for="email-recuperacao">E-mail</label><input class="input" id="email-recuperacao" name="email" type="email" maxlength="254" required autocomplete="email" placeholder="voce@email.com"></div><button class="btn btn-grad btn-block" type="submit">Enviar link</button></form>')+
+  (token?'<form data-submit="redefinirSenha" data-com="ev"><div class="field"><label for="nova-senha">Nova senha</label><input class="input" id="nova-senha" name="novaSenha" type="password" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 caracteres ou mais" data-input="conferirSenhaCampo" data-com="el">'+blocoRegrasSenha('nova-senha')+'</div><div class="field"><label for="confirmar-senha">Confirme a nova senha</label><input class="input" id="confirmar-senha" name="confirmarSenha" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></div><button class="btn btn-grad btn-block" type="submit">Redefinir senha</button></form>'
+  :'<form data-submit="solicitarRecuperacao" data-com="ev"><div class="field"><label for="email-recuperacao">E-mail</label><input class="input" id="email-recuperacao" name="email" type="email" maxlength="254" required autocomplete="email" placeholder="voce@email.com"></div><button class="btn btn-grad btn-block" type="submit">Enviar link</button></form>')+
   '<p id="recovery-status" role="status" aria-live="polite" class="muted lp-auth-status"></p><a href="#/entrar" class="btn btn-ghost btn-block">Voltar para entrar</a></div></div></div>';
 }
 async function solicitarRecuperacao(event){
@@ -134,7 +134,7 @@ async function redefinirSenha(event){
     const msg=error.message||'Não foi possível redefinir a senha.',linkRuim=/link|token/i.test(msg);
     /* Link vencido ou já usado: o erro fica em destaque e o caminho é pedir outro link. */
     status.className='lp-auth-status recuperacao-erro';status.setAttribute('role','alert');
-    status.innerHTML='<b>'+esc(linkRuim?'Este link não funciona mais.':msg)+'</b>'+(linkRuim?'<span>Ele venceu (vale 30 minutos) ou a senha já foi trocada com outro link. Peça um link novo e use o e-mail mais recente.</span><a class="btn btn-primary btn-sm" href="#/recuperar" onclick="recuperacaoEnviada=\'\'">Pedir um link novo</a>':'');
+    status.innerHTML='<b>'+esc(linkRuim?'Este link não funciona mais.':msg)+'</b>'+(linkRuim?'<span>Ele venceu (vale 30 minutos) ou a senha já foi trocada com outro link. Peça um link novo e use o e-mail mais recente.</span><a class="btn btn-primary btn-sm" href="#/recuperar" data-click="recuperacaoPedirNovo">Pedir um link novo</a>':'');
   }
   finally{button.disabled=false;button.removeAttribute('aria-busy');}
 }
@@ -276,11 +276,11 @@ function pageConfirmarEmail(){
     '<span class="recuperacao-ico" aria-hidden="true">'+ic('mail')+'</span>'+
     '<h1 class="lp-auth-title">Digite o código</h1>'+
     '<p class="lp-auth-sub">'+(c.doLogin?'Sua conta ainda não foi confirmada. ':'')+'Mandamos um código de 6 números para <b class="recuperacao-email">'+esc(c.email)+'</b>. Ele vale por 15 minutos. Se não estiver na caixa de entrada, olhe em Spam.</p>'+
-    '<form onsubmit="confirmarCodigoEmail(event)" style="margin-top:22px"><div class="field"><label for="codigo-email">Código</label>'+
-    '<input class="input codigo-email" id="codigo-email" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000" oninput="this.value=this.value.replace(/[^0-9]/g,\'\').slice(0,6);if(this.value.length===6)this.form.requestSubmit()"></div>'+
+    '<form data-submit="confirmarCodigoEmail" data-com="ev" style="margin-top:22px"><div class="field"><label for="codigo-email">Código</label>'+
+    '<input class="input codigo-email" id="codigo-email" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required placeholder="000000" data-input="codigoEmailMascara"></div>'+
     '<button class="btn btn-grad btn-block" type="submit">Confirmar e entrar</button></form>'+
     '<p id="confirmacao-status" role="status" aria-live="polite" class="lp-auth-status"></p>'+
-    '<div class="recuperacao-de-novo"><button type="button" id="btnReenviarCodigo" class="btn btn-ghost btn-sm" '+(falta?'disabled':'')+' onclick="reenviarCodigoEmail()">'+(falta?'Mandar outro código em '+falta+' s':'Não chegou? Mandar outro código')+'</button>'+
+    '<div class="recuperacao-de-novo"><button type="button" id="btnReenviarCodigo" class="btn btn-ghost btn-sm" '+(falta?'disabled':'')+' data-click="reenviarCodigoEmail">'+(falta?'Mandar outro código em '+falta+' s':'Não chegou? Mandar outro código')+'</button>'+
     '<a class="btn btn-ghost btn-sm" href="#/entrar">Usar outro e-mail</a></div></div></div></div>';
 }
 async function confirmarCodigoEmail(e){
@@ -441,3 +441,5 @@ async function logout(){
   if(location.hash==='#/home')render();else go('/home');
 }
 
+
+acoes({entrarModoLogin(){A.mode='login';render()},entrarModoCriar(){A.mode='signup';render()},doAuth,papelCliente(){A.role='cliente';render()},papelProfissional(){A.role='profissional';render()},cpfMascara(){this.value=maskCPF(this.value)},telefoneMascara(){this.value=maskPhone(this.value)},senhaConferirCadastro(){conferirSenhaCampo(this,(document.getElementById('auth-email')||{}).value,(document.getElementById('auth-name')||{}).value)},alternarVisibilidadeSenha,reenviarRecuperacao,recuperacaoNovoEnvio(){recuperacaoEnviada='';render()},redefinirSenha,conferirSenhaCampo,solicitarRecuperacao,recuperacaoPedirNovo(){recuperacaoEnviada=''},confirmarCodigoEmail,codigoEmailMascara(){this.value=this.value.replace(/[^0-9]/g,'').slice(0,6);if(this.value.length===6)this.form.requestSubmit()},reenviarCodigoEmail});

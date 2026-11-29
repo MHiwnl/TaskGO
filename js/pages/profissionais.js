@@ -5,8 +5,8 @@ function pageProfissionais(){
   const firstService=SERVICES[0],initialServicesPerWeek=10,initialTicket=Math.max(firstService.min,Math.min(firstService.max,225));
   const simulador='<div><h2 class="bloco-titulo">simule seus ganhos</h2>'+
       seletorServico({id:'simSvc',rotulo:'Serviço',atual:firstService.id,aoMudar:'simular'})+
-      '<div class="field"><label for="simQtd">Serviços por semana: <b id="simQtdL">'+initialServicesPerWeek+'</b></label><input class="sim-range" type="range" id="simQtd" min="1" max="30" value="'+initialServicesPerWeek+'" oninput="simular()" aria-label="Quantidade de serviços por semana"></div>'+
-      '<div class="field"><label for="simTk">Valor médio por serviço: <b id="simTkL"></b></label><input class="sim-range" type="range" id="simTk" data-service-id="'+firstService.id+'" min="'+firstService.min+'" max="'+firstService.max+'" step="5" value="'+initialTicket+'" oninput="simular()" aria-label="Valor médio por serviço"><small class="sim-help" id="simTicketHint"></small></div>'+
+      '<div class="field"><label for="simQtd">Serviços por semana: <b id="simQtdL">'+initialServicesPerWeek+'</b></label><input class="sim-range" type="range" id="simQtd" min="1" max="30" value="'+initialServicesPerWeek+'" data-input="simular" aria-label="Quantidade de serviços por semana"></div>'+
+      '<div class="field"><label for="simTk">Valor médio por serviço: <b id="simTkL"></b></label><input class="sim-range" type="range" id="simTk" data-service-id="'+firstService.id+'" min="'+firstService.min+'" max="'+firstService.max+'" step="5" value="'+initialTicket+'" data-input="simular" aria-label="Valor médio por serviço"><small class="sim-help" id="simTicketHint"></small></div>'+
       '<div id="simOut"></div></div>';
   return folha('para profissionais','<div class="duas-colunas"><div>'+duo('mais clientes,','sem mensalidade obrigatória',1)+
   '<p class="corpo">Pedidos da sua região chegam na hora, com o serviço, o bairro e o valor. Você aceita o que faz sentido, combina pelo chat e recebe direto do cliente, por Pix ou em dinheiro.</p>'+
@@ -53,3 +53,4 @@ function simular(){
     '<div class="sim-result-range">Com o mesmo volume, entre <b>'+money(low)+' e '+money(high)+'</b> por mês.</div></div>'+
     '<p class="hint" style="margin-top:12px">Estimativa com 4,33 semanas por mês e os valores de referência da categoria.</p>';
 }
+acoes({simular});

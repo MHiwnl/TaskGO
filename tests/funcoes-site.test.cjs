@@ -6,14 +6,14 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 
 function carregar(arquivos){
-  const ctx={window:{},document:{documentElement:{dataset:{}},getElementById:()=>null,querySelector:()=>null},navigator:{},
+  const ctx={window:{},document:{addEventListener(){},documentElement:{dataset:{}},getElementById:()=>null,querySelector:()=>null},navigator:{},
     location:{hash:''},console,setTimeout,clearTimeout,URL,atob:s=>Buffer.from(s,'base64').toString('binary'),
     TASKGO_DEMO_MODE:true,S:{orders:[]},route:{},me:()=>null,ic:()=>'',I:{star:''},$:()=>null};
   vm.createContext(ctx);
   for(const a of arquivos)vm.runInContext(fs.readFileSync(a,'utf8'),ctx,{filename:a});
   return ctx;
 }
-const site=carregar(['js/core/utils.js','js/core/data.js','js/painel/pagamento.js','js/painel/area-atendimento.js','js/painel/avisos-conta.js','js/painel/verificacao.js','js/painel/fotos.js']);
+const site=carregar(['js/core/acoes.js','js/core/utils.js','js/core/data.js','js/painel/pagamento.js','js/painel/area-atendimento.js','js/painel/avisos-conta.js','js/painel/verificacao.js','js/painel/fotos.js']);
 const f=nome=>vm.runInContext(nome,site);
 
 test('esc escapa HTML (texto de usuário nunca vira tag)',()=>{

@@ -54,7 +54,7 @@ function pageHome(){
     '<p class="hero-sub">Diga o que precisa e quanto quer pagar. Profissionais verificados da sua região aceitam ou mandam proposta, você acompanha a chegada no mapa e paga direto a quem atendeu, só depois do serviço pronto.</p>'+
     '<div class="setas">'+linkSeta('#/servicos','Preciso de um serviço',1)+linkSeta('#/profissionais','Sou profissional')+'</div>'+
     '<div class="hero-rodape"><p class="hero-fase">Recife · '+SERVICES.length+' serviços</p>'+
-    (VIDEO_TOPO?'<button type="button" class="hero-pausa" aria-pressed="'+videoPausado+'" onclick="alternarVideo(this)">'+rotuloVideo()+'</button>':'')+'</div>'+
+    (VIDEO_TOPO?'<button type="button" class="hero-pausa" aria-pressed="'+videoPausado+'" data-click="alternarVideo" data-com="el">'+rotuloVideo()+'</button>':'')+'</div>'+
   '</div></div></section>'+
 
   folha('o problema','<p class="manifesto">Achar alguém de confiança, combinar o preço, saber a hora que chega e pagar com segurança costuma levar uma tarde de mensagens. <strong>Na TaskGO, tudo acontece num pedido só.</strong></p>','folha-densa')+
@@ -89,3 +89,4 @@ function pageHome(){
     '<p class="corpo">Dúvida, parceria ou sugestão: mande sua mensagem e a equipe responde por e-mail.</p></div>'+
     formContato()+'</div></section>';
 }
+acoes({alternarVideo});

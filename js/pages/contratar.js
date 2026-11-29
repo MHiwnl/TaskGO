@@ -22,8 +22,8 @@ function pageContratar(){
   if(route.q.servico&&W.step===1&&W.presetService!==route.q.servico){W.service=route.q.servico;W.presetService=route.q.servico;W.proEmail=W.proId='';W.respostas={};}
   const p=passoAtual();
   const body=!p?telaModo():p==='servico'?wServico():p==='problema'?wProblemaAjuda():p==='local'?(W.modo==='agora'||W.modo==='ajuda'?wLocalAgora():wLocalAgendar()):p==='detalhes'?wDetalhes():p==='valor'?wValor():p==='confirmar'?wConfirmar():wLocalAgora();
-  const aviso=W.reaproveitado&&p?'<div class="aviso-dados" role="status">'+ic('refresh')+'<p><b>Seus dados continuam aqui.</b> Ajuste o que quiser e envie de novo.</p><button type="button" class="icon-btn" aria-label="Fechar aviso" onclick="W.reaproveitado=false;render()">'+ic('x')+'</button></div>':'';
-  const paraPro=W.proEmail&&W.modo==='agendar'&&p?'<div class="aviso-dados" role="status">'+ic('user')+'<p>O pedido vai direto para <b>'+esc(W.proNome)+'</b>. Se não puder atender, você é avisado.</p><button type="button" class="link-btn" onclick="W.proEmail=W.proId=\'\';render()">Enviar para todos</button></div>':'';
+  const aviso=W.reaproveitado&&p?'<div class="aviso-dados" role="status">'+ic('refresh')+'<p><b>Seus dados continuam aqui.</b> Ajuste o que quiser e envie de novo.</p><button type="button" class="icon-btn" aria-label="Fechar aviso" data-click="reaproveitadoNao">'+ic('x')+'</button></div>':'';
+  const paraPro=W.proEmail&&W.modo==='agendar'&&p?'<div class="aviso-dados" role="status">'+ic('user')+'<p>O pedido vai direto para <b>'+esc(W.proNome)+'</b>. Se não puder atender, você é avisado.</p><button type="button" class="link-btn" data-click="limparProfissional">Enviar para todos</button></div>':'';
   const sub=!p?'Você escolhe: marcar para depois, chamar um profissional agora ou pedir uma ajuda rápida.':W.modo==='ajuda'?'Ajuda rápida: o pedido vai para pessoas verificadas perto de você.':W.modo==='obra'?'Obra: os profissionais da categoria mandam orçamentos com etapas, prazo e valor.':W.modo==='agora'?'Chamar agora: o pedido vai para os profissionais online mais perto de você.':'Agendar: os profissionais da categoria aceitam o seu valor ou mandam outra proposta.';
   if(route.page==='app')return dashHead('Contratar',sub)+avisoPendenciaContratar()+aviso+paraPro+'<div class="card contratar-card" data-passo="'+(p||'modo')+'">'+body+'</div>';
   return folha('contratar',duo('descreva o serviço','que você precisa',1)+'<p class="corpo">'+sub+'</p>','cabeca')+
@@ -36,11 +36,11 @@ function wSet(k,v){
 }
 /* Cabeçalho de cada tela: Voltar bem à vista, à esquerda do título. */
 function cabecalhoPasso(titulo,texto){
-  return '<div class="passo-cab"><button type="button" class="btn-voltar" onclick="wVoltar()">'+ic('arrowLeft')+'<span>Voltar</span></button>'+
+  return '<div class="passo-cab"><button type="button" class="btn-voltar" data-click="wVoltar">'+ic('arrowLeft')+'<span>Voltar</span></button>'+
     '<div class="passo-tit"><h2 class="sub">'+titulo+'</h2>'+(texto?'<p class="muted">'+texto+'</p>':'')+'</div></div>';
 }
 function rodapePasso(botao){
-  return '<div class="passo-rodape"><button type="button" class="btn-voltar" onclick="wVoltar()">'+ic('arrowLeft')+'<span>Voltar</span></button>'+botao+'</div>';
+  return '<div class="passo-rodape"><button type="button" class="btn-voltar" data-click="wVoltar">'+ic('arrowLeft')+'<span>Voltar</span></button>'+botao+'</div>';
 }
 function wVoltar(){
   if(W.step>1){W.step--;render();return;}
@@ -72,16 +72,16 @@ function wGo(n){
 function telaModo(){
   return '<div class="modo-escolha"><h2 class="sub">Você deseja agendar ou chamar um trabalhador agora?</h2>'+
   '<div class="modo-opcoes">'+
-  '<button type="button" class="modo-opcao" onclick="escolherModo(\'agendar\')">'+ic('cal')+'<b>Agendar</b><span>Escolha o dia e a hora. Os profissionais da categoria aceitam o seu valor ou mandam outra proposta.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
-  '<button type="button" class="modo-opcao agora" onclick="escolherModo(\'agora\')">'+ic('bolt')+'<b>Chamar trabalhador AGORA</b><span>O pedido vai para os profissionais online mais perto. O primeiro que aceitar vai até você, e você vê quanto tempo falta.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
-  '<button type="button" class="modo-opcao obra" onclick="escolherModo(\'obra\')">'+ic('hammer')+'<b>Obra ou serviço de vários dias</b><span>Pedreiro, reforma, pintura da casa toda, acima de R$ 1.000. Você recebe orçamentos com etapas e paga uma etapa por vez, só liberada quando você aprova.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
-  '<button type="button" class="modo-opcao ajuda" onclick="escolherModo(\'ajuda\')">'+ic('boia','ic-svc-ajuda')+'<b>Pedir ajuda rápida</b><span>Pneu furado, bateria arriada, algo para carregar, porta trancada. Pessoas verificadas por perto recebem o pedido e uma delas vai até você.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
+  '<button type="button" class="modo-opcao" data-click="escolherModo" data-args="[&quot;agendar&quot;]">'+ic('cal')+'<b>Agendar</b><span>Escolha o dia e a hora. Os profissionais da categoria aceitam o seu valor ou mandam outra proposta.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
+  '<button type="button" class="modo-opcao agora" data-click="escolherModo" data-args="[&quot;agora&quot;]">'+ic('bolt')+'<b>Chamar trabalhador AGORA</b><span>O pedido vai para os profissionais online mais perto. O primeiro que aceitar vai até você, e você vê quanto tempo falta.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
+  '<button type="button" class="modo-opcao obra" data-click="escolherModo" data-args="[&quot;obra&quot;]">'+ic('hammer')+'<b>Obra ou serviço de vários dias</b><span>Pedreiro, reforma, pintura da casa toda, acima de R$ 1.000. Você recebe orçamentos com etapas e paga uma etapa por vez, só liberada quando você aprova.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
+  '<button type="button" class="modo-opcao ajuda" data-click="escolherModo" data-args="[&quot;ajuda&quot;]">'+ic('boia','ic-svc-ajuda')+'<b>Pedir ajuda rápida</b><span>Pneu furado, bateria arriada, algo para carregar, porta trancada. Pessoas verificadas por perto recebem o pedido e uma delas vai até você.</span><i class="modo-seta">'+ic('arrow')+'</i></button>'+
   '</div></div>';
 }
 /* A partir de R$ 1.000, o pedido vira obra (orçamento em etapas). */
 function sugerirObra(dias){
-  openModal('<div class="modal-head"><div><h3>'+(dias?'Serviço de vários dias é obra':'A partir de R$ 3.000, peça orçamento')+'</h3><p>'+(dias?'Serviços de mais de um dia':'Serviços a partir de R$ 3.000')+' são contratados como obra: os profissionais mandam orçamentos com etapas e você paga uma etapa por vez, liberada só quando aprovar.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Mudar o valor</button><button class="btn btn-primary" onclick="closeModal();virarObra()">'+ic('hammer')+'Pedir como obra</button></div>');
+  openModal('<div class="modal-head"><div><h3>'+(dias?'Serviço de vários dias é obra':'A partir de R$ 3.000, peça orçamento')+'</h3><p>'+(dias?'Serviços de mais de um dia':'Serviços a partir de R$ 3.000')+' são contratados como obra: os profissionais mandam orçamentos com etapas e você paga uma etapa por vez, liberada só quando aprovar.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Mudar o valor</button><button class="btn btn-primary" data-click="fecharVirarObra">'+ic('hammer')+'Pedir como obra</button></div>');
 }
 function virarObra(){const s=W.service==='ajuda'?'':W.service;W.maisDeUmDia=false;W.modo='obra';W.service=s;W.urgency='hoje';W.step=s?2:1;render();}
 function escolherModo(m){
@@ -110,10 +110,10 @@ function gradeServicos(){
   const lista=servicosVisiveis();
   if(!lista.length){
     const s=sugestaoServico();
-    return '<div class="opt-vazio">'+(s?'<p class="quis-dizer">Você quis dizer: <button type="button" class="link-quis" onclick="aceitarSugestaoServico(\''+s.valor+'\')">'+esc(s.rotulo)+'?</button></p>':'')+
+    return '<div class="opt-vazio">'+(s?'<p class="quis-dizer">Você quis dizer: <button type="button" class="link-quis" data-click="aceitarSugestaoServico" data-args="'+esc(JSON.stringify([s.valor]))+'">'+esc(s.rotulo)+'?</button></p>':'')+
       '<p>Nenhuma categoria encontrada para "'+esc(buscaServico)+'". '+(s?'':'Tente outra palavra, como "chuveiro" ou "pintura".')+'</p></div>';
   }
-  const botao=s=>'<button type="button" data-fk="opt-'+s.id+'" aria-pressed="'+(W.service===s.id)+'" class="opt '+(W.service===s.id?'sel':'')+'" onclick="wSet(\'service\',\''+s.id+'\')">'+ic(s.ico,'ic-svc-'+s.id)+'<b>'+s.n+'</b></button>';
+  const botao=s=>'<button type="button" data-fk="opt-'+s.id+'" aria-pressed="'+(W.service===s.id)+'" class="opt '+(W.service===s.id?'sel':'')+'" data-click="wSet" data-args="'+esc(JSON.stringify(['service',s.id]))+'">'+ic(s.ico,'ic-svc-'+s.id)+'<b>'+s.n+'</b></button>';
   /* Todas as categorias: separadas pelos grupos do catálogo. */
   if(todasCategorias&&!buscaServico.trim())return GRUPOS_SERVICOS.map(g=>'<p class="opt-grupo">'+esc(g[0])+'</p>'+g[1].map(id=>botao(svc(id))).join('')).join('');
   return lista.map(botao).join('');
@@ -129,49 +129,49 @@ function buscarServico(v){
 function alternarCategorias(){todasCategorias=!todasCategorias;render();}
 function wServico(){
   return cabecalhoPasso('Qual serviço você precisa?','Escolha a categoria mais próxima do seu problema ou procure pelo que está acontecendo.')+
-  '<div class="opt-busca">'+ic('search')+'<label class="leitor" for="buscaServico">Procurar serviço</label><input class="input" id="buscaServico" type="search" placeholder="Ex.: chuveiro, vazamento, tomada" value="'+esc(buscaServico)+'" oninput="buscarServico(this.value)" autocomplete="off"></div>'+
+  '<div class="opt-busca">'+ic('search')+'<label class="leitor" for="buscaServico">Procurar serviço</label><input class="input" id="buscaServico" type="search" placeholder="Ex.: chuveiro, vazamento, tomada" value="'+esc(buscaServico)+'" data-input="buscarServico" data-com="valor" autocomplete="off"></div>'+
   '<div class="opt-grid" id="optGrid" aria-live="polite">'+gradeServicos()+'</div>'+
-  '<button type="button" class="opt-todas'+(buscaServico.trim()?' oculto':'')+'" id="optTodas" onclick="alternarCategorias()">'+(todasCategorias?'Mostrar só as mais pedidas':'Ver todas as '+SERVICES.length+' categorias')+ic(todasCategorias?'up':'down')+'</button>'+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo(2)">Continuar '+ic('arrow')+'</button>');
+  '<button type="button" class="opt-todas'+(buscaServico.trim()?' oculto':'')+'" id="optTodas" data-click="alternarCategorias">'+(todasCategorias?'Mostrar só as mais pedidas':'Ver todas as '+SERVICES.length+' categorias')+ic(todasCategorias?'up':'down')+'</button>'+
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="[2]">Continuar '+ic('arrow')+'</button>');
 }
 
 /* ---------- Problema (ajuda rápida) ---------- */
 function wProblemaAjuda(){
   return cabecalhoPasso('Do que você precisa?','Conte em poucas palavras. Quem estiver perto lê isso antes de aceitar.')+
-  '<div class="field"><label for="wNotas">O que está acontecendo</label><textarea class="textarea" id="wNotas" maxlength="1000" required placeholder="Ex.: pneu furado na Av. Boa Viagem, tenho o estepe mas não consigo soltar os parafusos" oninput="W.notes=this.value">'+esc(W.notes)+'</textarea>'+
+  '<div class="field"><label for="wNotas">O que está acontecendo</label><textarea class="textarea" id="wNotas" maxlength="1000" required placeholder="Ex.: pneu furado na Av. Boa Viagem, tenho o estepe mas não consigo soltar os parafusos" data-input="wNotas" data-com="valor">'+esc(W.notes)+'</textarea>'+
   '<div class="hint">Diga o que precisa ser feito e o que você já tem no local (ferramenta, estepe, cabo).</div></div>'+
   campoFotosContratar()+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo(2)">Continuar '+ic('arrow')+'</button>');
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="[2]">Continuar '+ic('arrow')+'</button>');
 }
 
 /* ---------- Detalhes (agendar) ---------- */
 function wDetalhes(){
   /* Só o que o cliente sabe responder: onde, quando e o que está acontecendo. O tamanho do serviço o profissional avalia. */
   if(W.modo==='obra')return cabecalhoPasso('Conte sobre a obra','Quando quer começar e o que precisa ser feito.')+
-  '<div class="field"><label for="wInicioObra">Quando quer começar</label><input class="input" id="wInicioObra" type="date" min="'+new Date(Date.now()+864e5).toISOString().slice(0,10)+'" value="'+esc(W.inicioObra||'')+'" onchange="W.inicioObra=this.value"></div>'+
-  '<div class="field"><label for="wNotas">O que precisa ser feito</label><textarea class="textarea" id="wNotas" required maxlength="3000" placeholder="'+esc(exemploObra(W.service))+'" oninput="W.notes=this.value">'+esc(W.notes)+'</textarea>'+
+  '<div class="field"><label for="wInicioObra">Quando quer começar</label><input class="input" id="wInicioObra" type="date" min="'+new Date(Date.now()+864e5).toISOString().slice(0,10)+'" value="'+esc(W.inicioObra||'')+'" data-change="wInicio" data-com="valor"></div>'+
+  '<div class="field"><label for="wNotas">O que precisa ser feito</label><textarea class="textarea" id="wNotas" required maxlength="3000" placeholder="'+esc(exemploObra(W.service))+'" data-input="wNotas" data-com="valor">'+esc(W.notes)+'</textarea>'+
   '<div class="hint">Diga medidas, o que já existe e o que você quer no fim. Fotos ajudam muito no orçamento.</div></div>'+
   campoFotosContratar()+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo('+(W.step+1)+')">Continuar '+ic('arrow')+'</button>');
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="'+esc(JSON.stringify([W.step+1]))+'">Continuar '+ic('arrow')+'</button>');
   return cabecalhoPasso('Conte os detalhes','Quando e o que está acontecendo.')+
   '<div class="grid g2" style="gap:0 16px">'+
-  '<div class="field"><label for="wQuando">Quando</label><select class="select" id="wQuando" onchange="wSet(\'urgency\',this.value)">'+
+  '<div class="field"><label for="wQuando">Quando</label><select class="select" id="wQuando" data-change="wSet" data-args="[&quot;urgency&quot;]" data-com="valor">'+
   [['hoje','Ainda hoje'],['agendar','Escolher dia e hora']].map(o=>'<option value="'+o[0]+'" '+(W.urgency===o[0]?'selected':'')+'>'+o[1]+'</option>').join('')+'</select></div>'+
-  (W.urgency==='agendar'?'<div class="field"><label for="wData">Data e hora desejadas</label><input class="input" id="wData" type="datetime-local" onchange="W.date=this.value" value="'+esc(W.date)+'"></div>':'')+
+  (W.urgency==='agendar'?'<div class="field"><label for="wData">Data e hora desejadas</label><input class="input" id="wData" type="datetime-local" data-change="wData" data-com="valor" value="'+esc(W.date)+'"></div>':'')+
   '</div>'+
   '<fieldset class="field dias-servico"><legend class="rotulo-campo">O serviço leva mais de um dia?</legend><div class="formas" role="radiogroup">'+
     opcaoPag('wDias','nao',W.maisDeUmDia?'sim':'nao','Não, termina no mesmo dia','Pedido comum','clock','W.maisDeUmDia=false;marcarForma(this)')+
     opcaoPag('wDias','sim',W.maisDeUmDia?'sim':'nao','Sim, mais de um dia','Vira obra: orçamento em etapas','hammer','W.maisDeUmDia=true;marcarForma(this);sugerirObra(true)')+'</div></fieldset>'+
-  '<div class="field"><label for="wNotas">Descreva o que você precisa (opcional)</label><textarea class="textarea" id="wNotas" placeholder="'+esc(exemploPedido(W.service))+'" oninput="W.notes=this.value">'+esc(W.notes)+'</textarea>'+
+  '<div class="field"><label for="wNotas">Descreva o que você precisa (opcional)</label><textarea class="textarea" id="wNotas" placeholder="'+esc(exemploPedido(W.service))+'" data-input="wNotas" data-com="valor">'+esc(W.notes)+'</textarea>'+
   '<div class="hint">Conte o que acontece, onde e quantas peças ou cômodos. O profissional usa isso para entender o tamanho do serviço.</div></div>'+
   wPerguntas()+campoFotosContratar()+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo('+(W.step+1)+')">Continuar '+ic('arrow')+'</button>');
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="'+esc(JSON.stringify([W.step+1]))+'">Continuar '+ic('arrow')+'</button>');
 }
 
 /* Perguntas do serviço, opcionais: cada grupo aceita uma opção; marcar de novo desmarca. */
 function wPerguntas(){
   return perguntasDoServico(W.service).map(p=>'<fieldset class="field obra-dias"><legend class="rotulo-campo">'+esc(p.texto)+'</legend>'+
-    p.opcoes.map(o=>'<label class="chip-check"><input type="checkbox" '+(W.respostas[p.id]===o.id?'checked':'')+' onchange="wResposta(\''+p.id+'\',\''+o.id+'\',this.checked)"><span>'+esc(o.rotulo)+'</span></label>').join('')+'</fieldset>').join('');
+    p.opcoes.map(o=>'<label class="chip-check"><input type="checkbox" '+(W.respostas[p.id]===o.id?'checked':'')+' data-change="wResposta" data-args="'+esc(JSON.stringify([p.id,o.id]))+'" data-com="checked"><span>'+esc(o.rotulo)+'</span></label>').join('')+'</fieldset>').join('');
 }
 function wResposta(pergunta,opcao,marcado){if(marcado)W.respostas[pergunta]=opcao;else delete W.respostas[pergunta];render();}
 
@@ -180,7 +180,7 @@ function wLocalAgendar(){
   const obra=W.modo==='obra';
   return cabecalhoPasso('Onde é o '+(obra?'serviço':'atendimento')+'?','Escolha um endereço salvo ou informe um novo e ajuste o ponto no mapa.')+
   campoEnderecoContratar()+campoMapaContratar()+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo('+(W.step+1)+')">Continuar '+ic('arrow')+'</button>');
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="'+esc(JSON.stringify([W.step+1]))+'">Continuar '+ic('arrow')+'</button>');
 }
 
 /* Exemplo do campo "O que precisa ser feito" na obra: do serviço escolhido, ou do grupo dele. */
@@ -228,14 +228,14 @@ function wValor(){
   const v=W.oferta==null?'':W.oferta;
   if(W.modo==='obra')return cabecalhoPasso('Até quanto pretende gastar?','Os profissionais veem esse teto ao orçar. O valor final é o do orçamento que você escolher.')+
   '<div class="oferta"><label for="wOferta" class="leitor">Teto em reais</label><span class="oferta-moeda" aria-hidden="true">R$</span>'+
-  '<input id="wOferta" class="oferta-campo" type="number" inputmode="decimal" min="1" max="100000" step="any" placeholder="0" value="'+esc(v)+'" oninput="W.oferta=this.value===\'\'?null:Number(this.value)"></div>'+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo('+(W.step+1)+')">Revisar pedido '+ic('arrow')+'</button>');
+  '<input id="wOferta" class="oferta-campo" type="number" inputmode="decimal" min="1" max="100000" step="any" placeholder="0" value="'+esc(v)+'" data-input="wOferta" data-com="valor"></div>'+
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="'+esc(JSON.stringify([W.step+1]))+'">Revisar pedido '+ic('arrow')+'</button>');
   return cabecalhoPasso('Quanto você oferece?',W.rec?'Valor de cada vez.':W.modo==='ajuda'?'A partir de '+money(AJUDA_MINIMO)+'. Quem aceitar já vai sabendo o valor.':W.modo==='agora'?'Quem aceitar já vai sabendo o valor.':'Cada profissional pode aceitar ou mandar outra proposta.')+
   '<div class="oferta"><label for="wOferta" class="leitor">Valor oferecido em reais</label><span class="oferta-moeda" aria-hidden="true">R$</span>'+
-  '<input id="wOferta" class="oferta-campo" type="number" inputmode="decimal" min="'+(W.modo==='ajuda'?AJUDA_MINIMO:1)+'" max="100000" step="any" placeholder="0" value="'+esc(v)+'" oninput="W.oferta=this.value===\'\'?null:Number(this.value)"></div>'+
+  '<input id="wOferta" class="oferta-campo" type="number" inputmode="decimal" min="'+(W.modo==='ajuda'?AJUDA_MINIMO:1)+'" max="100000" step="any" placeholder="0" value="'+esc(v)+'" data-input="wOferta" data-com="valor"></div>'+
   faixaPreco(W.service)+
   blocoRecorrenteContratar()+
-  rodapePasso('<button class="btn btn-primary" onclick="wGo('+(W.step+1)+')">'+(modoNaHora()?'Confirmar valor':'Revisar pedido')+' '+ic('arrow')+'</button>');
+  rodapePasso('<button class="btn btn-primary" data-click="wGo" data-args="'+esc(JSON.stringify([W.step+1]))+'">'+(modoNaHora()?'Confirmar valor':'Revisar pedido')+' '+ic('arrow')+'</button>');
 }
 
 /* ---------- Confirmar (agendar) ---------- */
@@ -247,26 +247,26 @@ function wConfirmar(){
   (W.modo==='obra'?[['Serviço',s.n,1],['Endereço',W.addr,2],['Quer começar',W.inicioObra?new Date(W.inicioObra+'T12:00').toLocaleDateString('pt-BR'):'A combinar',3],['Até quanto gastar',money(Number(W.oferta)),4],['O que fazer',W.notes,3]]:
   (W.rec?[['Serviço',s.n,1],['Endereço',W.addr,2],['Repetição',resumoRec(W.rec),4],['Cada vez',money(Number(W.oferta)),4],['Total',money(Number(W.oferta)*W.rec.vezes),4]]:
   [['Serviço',s.n,1],['Endereço',W.addr,2],['Quando',quandoTexto(),3],['Você oferece',money(Number(W.oferta)),4]]).concat(W.notes?[['Descrição',W.notes,3]]:[]).concat(respostasConhecidas(W.service,W.respostas).map(x=>[x[0],x[1],3])))
-  .map(r=>'<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd><button type="button" class="resumo-mudar" onclick="W.step='+r[2]+';render()">Mudar</button></div>').join('')+'</dl>'+
+  .map(r=>'<div><dt>'+r[0]+'</dt><dd>'+esc(r[1])+'</dd><button type="button" class="resumo-mudar" data-click="wPasso" data-args="'+esc(JSON.stringify([r[2]]))+'">Mudar</button></div>').join('')+'</dl>'+
   '<p class="hint" style="margin-top:16px">O endereço completo só aparece para o profissional que você confirmar. Antes disso, ele vê só o bairro.</p>'+
   (W.modo==='obra'?'<p class="hint">'+(modeloDireto()?'Nada é cobrado agora. Você paga cada etapa direto ao profissional, por Pix, depois de aprová-la.':'Nada é cobrado agora. Você paga cada etapa antes de ela começar, depois de escolher um orçamento.')+'</p>':
    W.rec?'<p class="hint">'+(modeloDireto()?'Nada é cobrado agora. Você paga cada vez direto ao profissional, por Pix, depois que ela acontecer.':'Nada é cobrado agora. Você paga cada semana antes de ela começar, com Pix, cartão ou a carteira.')+'</p>':escolhaPagamento(W.oferta))+
-  rodapePasso('<button class="btn btn-grad btn-lg" onclick="enviarPedido()"'+(W.enviando?' disabled aria-busy="true"':'')+'>'+(W.enviando?'Enviando...':(W.modo==='obra'?'Pedir orçamentos ':W.rec?'Enviar pedido ':textoEnviarPedido('agendar'))+ic('arrow'))+'</button>');
+  rodapePasso('<button class="btn btn-grad btn-lg" data-click="enviarPedido"'+(W.enviando?' disabled aria-busy="true"':'')+'>'+(W.enviando?'Enviando...':(W.modo==='obra'?'Pedir orçamentos ':W.rec?'Enviar pedido ':textoEnviarPedido('agendar'))+ic('arrow'))+'</button>');
 }
 
 /* ---------- Local e chamada (chamar agora) ---------- */
 function wLocalAgora(){
   const s=svc(W.service),ajuda=W.modo==='ajuda';
   return cabecalhoPasso('Onde você está?',ajuda?'O mapa mostra você e as pessoas que ajudam por perto. Mova, aproxime e afaste o mapa à vontade.':'O mapa mostra você e os profissionais online por perto. Mova, aproxime e afaste o mapa à vontade.')+
-  '<div class="agora-local-acoes"><button type="button" class="btn btn-primary" onclick="usarMinhaPosicao()">'+ic('nav')+' Usar minha localização</button>'+
+  '<div class="agora-local-acoes"><button type="button" class="btn btn-primary" data-click="usarMinhaPosicao">'+ic('nav')+' Usar minha localização</button>'+
   '<span class="muted">ou escolha um endereço abaixo</span></div>'+
   campoEnderecoContratar()+campoMapaContratar()+
   '<div class="agora-resumo"><div><span>Serviço</span><b>'+esc(s.n)+'</b></div><div><span>Você oferece</span><b>'+money(Number(W.oferta))+'</b></div>'+
   '<div id="pertoInfo" class="agora-perto" aria-live="polite">'+textoPerto()+'</div></div>'+
-  (ajuda?'':'<div class="field"><label for="wNotas">O que está acontecendo? (opcional)</label><textarea class="textarea" id="wNotas" placeholder="'+esc(exemploPedido(W.service))+'" oninput="W.notes=this.value">'+esc(W.notes)+'</textarea></div>'+
+  (ajuda?'':'<div class="field"><label for="wNotas">O que está acontecendo? (opcional)</label><textarea class="textarea" id="wNotas" placeholder="'+esc(exemploPedido(W.service))+'" data-input="wNotas" data-com="valor">'+esc(W.notes)+'</textarea></div>'+
   campoFotosContratar())+
   escolhaPagamento(W.oferta)+
-  rodapePasso('<button class="btn btn-grad btn-lg" onclick="enviarPedido()"'+(W.enviando?' disabled aria-busy="true"':'')+'>'+(W.enviando?'Chamando...':ic(ajuda?'boia':'bolt')+textoEnviarPedido(W.modo))+'</button>');
+  rodapePasso('<button class="btn btn-grad btn-lg" data-click="enviarPedido"'+(W.enviando?' disabled aria-busy="true"':'')+'>'+(W.enviando?'Chamando...':ic(ajuda?'boia':'bolt')+textoEnviarPedido(W.modo))+'</button>');
 }
 let pertoAgora=null,pertoTimer=null,pertoCamada=null;
 function textoPerto(){
@@ -367,7 +367,7 @@ function campoMapaContratar(){
   return '<div class="field"><span class="rotulo-campo" id="mapaRotulo">Local exato no mapa</span>'+
   '<div id="mapaContratar" class="mapa-ponto" role="application" aria-labelledby="mapaRotulo" aria-describedby="mapaDica"></div>'+
   '<div class="mapa-ponto-rodape"><span class="hint" id="mapaDica" aria-live="polite">'+dicaMapa()+'</span>'+
-  '<button type="button" class="btn btn-ghost btn-sm" onclick="ajustarLocalizacao()">'+ic('mapPin')+' Ajustar localização</button></div></div>';
+  '<button type="button" class="btn btn-ghost btn-sm" data-click="ajustarLocalizacao">'+ic('mapPin')+' Ajustar localização</button></div></div>';
 }
 function dicaMapa(){
   if(W.geoEstado==='buscando')return 'Procurando o endereço no mapa...';
@@ -460,3 +460,5 @@ async function ajustarLocalizacao(){
   const no=document.getElementById('mapaContratar');if(no){no.scrollIntoView({block:'center',behavior:'smooth'});no.classList.add('ajustando');setTimeout(()=>no.classList.remove('ajustando'),1600);}
   const d=document.getElementById('mapaDica');if(d)d.textContent='Arraste o marcador até a porta do local, ou toque no ponto exato.';
 }
+
+acoes({reaproveitadoNao(){W.reaproveitado=false;render()},limparProfissional(){W.proEmail=W.proId='';render()},wVoltar,escolherModo,closeModal,fecharVirarObra(){closeModal();virarObra()},aceitarSugestaoServico,wSet,buscarServico,alternarCategorias,wGo,wNotas:v=>{W.notes=v},wInicio:v=>{W.inicioObra=v},wData:v=>{W.date=v},wResposta,wOferta:v=>{W.oferta=v===''?null:Number(v)},wPasso(n){W.step=n;render()},enviarPedido,usarMinhaPosicao,ajustarLocalizacao});

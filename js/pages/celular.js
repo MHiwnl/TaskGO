@@ -47,17 +47,17 @@ function celResponder(t){
 function celAbas(){
   const travado=!cel.aceito;
   const atual=cel.tela==='pedido'&&cel.pedido!==cel.aceito?'lista':cel.tela;
-  const aba=(tela,rotulo,icone,bloq)=>'<button type="button" class="cel-aba'+(atual===tela?' on':'')+'"'+(atual===tela?' aria-current="page"':'')+(bloq?' aria-disabled="true" onclick="celTravada()"':' onclick="celIr(\''+tela+'\''+(tela!=='lista'?',\''+cel.aceito+'\'':'')+')"')+'>'+ic(bloq?'lock':icone)+'<span>'+rotulo+'</span></button>';
+  const aba=(tela,rotulo,icone,bloq)=>'<button type="button" class="cel-aba'+(atual===tela?' on':'')+'"'+(atual===tela?' aria-current="page"':'')+(bloq?' aria-disabled="true" data-click="celTravada"':' data-click="celIr" data-args="'+esc(JSON.stringify(tela!=='lista'?[tela,cel.aceito]:[tela]))+'"')+'>'+ic(bloq?'lock':icone)+'<span>'+rotulo+'</span></button>';
   return '<nav class="cel-abas" aria-label="Abas do aplicativo simulado">'+aba('lista','Pedidos','target',false)+aba('pedido','Atendimento','list',travado)+aba('conversa','Conversa','chat',travado)+'</nav>';
 }
 function celLista(){
   const lista=CEL_PEDIDOS.filter(p=>!cel.recusados.includes(p.id)&&p.id!==cel.aceito);
   const mexeu=cel.aceito||cel.recusados.length;
   return '<div class="cel-tela-in"><h3 class="cel-titulo">Oportunidades</h3><p class="cel-sub">Elétrica · até 5 km de você</p>'+
-    (cel.aceito?'<button type="button" class="cel-ativo" onclick="celIr(\'pedido\',\''+cel.aceito+'\')"><span>'+(celLivre()?'Concluído hoje':'Em atendimento')+'</span><b>'+celPedidoPor(cel.aceito).servico+' · '+CEL_STATUS[cel.status].toLowerCase()+'</b>'+ic('arrow')+'</button>':'')+
-    (lista.length?'<ul class="cel-lista">'+lista.map(p=>'<li><button type="button" onclick="celIr(\'pedido\',\''+p.id+'\')">'+ic(p.ico)+'<span><b>'+p.servico+'</b><small>'+p.bairro+' · '+p.dist+' · '+p.ha+'</small></span><em>'+p.valor.replace(' a ','–')+'</em></button></li>').join('')+'</ul>':
+    (cel.aceito?'<button type="button" class="cel-ativo" data-click="celIr" data-args="'+esc(JSON.stringify(['pedido',cel.aceito]))+'"><span>'+(celLivre()?'Concluído hoje':'Em atendimento')+'</span><b>'+celPedidoPor(cel.aceito).servico+' · '+CEL_STATUS[cel.status].toLowerCase()+'</b>'+ic('arrow')+'</button>':'')+
+    (lista.length?'<ul class="cel-lista">'+lista.map(p=>'<li><button type="button" data-click="celIr" data-args="'+esc(JSON.stringify(['pedido',p.id]))+'">'+ic(p.ico)+'<span><b>'+p.servico+'</b><small>'+p.bairro+' · '+p.dist+' · '+p.ha+'</small></span><em>'+p.valor.replace(' a ','–')+'</em></button></li>').join('')+'</ul>':
       '<p class="cel-vazio">Nenhum pedido novo agora. Os próximos aparecem aqui.</p>')+
-    (mexeu?'<button type="button" class="cel-recomecar" onclick="celRecomecar()">'+ic('refresh')+'Recomeçar demonstração</button>':'')+
+    (mexeu?'<button type="button" class="cel-recomecar" data-click="celRecomecar">'+ic('refresh')+'Recomeçar demonstração</button>':'')+
   '</div>';
 }
 function celPedidoPor(id){return CEL_PEDIDOS.find(p=>p.id===id);}
@@ -70,7 +70,7 @@ function celDetalhe(animar){
   const linha=(chave,feita,valor,cls)=>'<li class="ticket-linha'+(feita?' feita':'')+(cls?' '+cls:'')+'"><span class="ticket-chave">'+chave+'</span><span>'+valor+'</span></li>';
   const novo=animar==='aceite',trava='<span class="cel-trava">'+ic('lock')+'</span>';
   return '<div class="cel-tela-in">'+
-    '<button type="button" class="cel-voltar" onclick="celIr(\'lista\')">'+ic('arrowLeft')+'Oportunidades</button>'+
+    '<button type="button" class="cel-voltar" data-click="celIr" data-args="[&quot;lista&quot;]">'+ic('arrowLeft')+'Oportunidades</button>'+
     '<h3 class="cel-titulo">'+p.servico+'</h3><p class="cel-sub">'+p.nota+'</p>'+
     (meu?'<div class="cel-etapas" role="img" aria-label="Andamento: '+CEL_STATUS[cel.status]+'">'+CEL_STATUS.map((_,i)=>'<i'+(i<=cel.status?' class="feita'+(i===cel.status&&animar==='status'?' nova':'')+'"':'')+'></i>').join('')+'</div>':'')+
     '<ul class="ticket-linhas cel-linhas">'+
@@ -81,20 +81,20 @@ function celDetalhe(animar){
       (meu&&cel.status>=2?linha('Código',cel.status>=3,celCasas(cel.status>=3,animar==='status'&&cel.status===3)+'<small>'+(cel.status>=3?'Confirmado. Serviço liberado.':'Peça os 4 números a '+p.cliente+'.')+'</small>'):'')+
       linha('Status',meu,meu?CEL_STATUS[cel.status]:'Aguardando sua resposta',animar==='status'?'nova':'')+
     '</ul>'+
-    (meu?(concluido?'<p class="cel-fim">'+ic('checkCircle')+'Atendimento concluído.</p>'+(cel.avaliado?'<div class="cel-avaliacao"><span>'+p.cliente+' avaliou</span><b aria-label="5 de 5 estrelas">'+ic('star').repeat(5)+'</b><p>“'+CEL_AVALIACAO[p.id]+'”</p></div>':'<p class="cel-vazio">Esperando a avaliação de '+p.cliente+'…</p>')+'<button type="button" class="btn btn-ghost btn-block" onclick="celRecomecar()">'+ic('refresh')+'Recomeçar</button>':
-        '<div class="cel-acoes"><button type="button" class="btn btn-ghost" onclick="celIr(\'conversa\')">'+ic('chat')+'Conversar</button><button type="button" class="btn btn-primary" onclick="celAvancar()">'+CEL_ACAO[cel.status]+ic('arrow')+'</button></div>'):
+    (meu?(concluido?'<p class="cel-fim">'+ic('checkCircle')+'Atendimento concluído.</p>'+(cel.avaliado?'<div class="cel-avaliacao"><span>'+p.cliente+' avaliou</span><b aria-label="5 de 5 estrelas">'+ic('star').repeat(5)+'</b><p>“'+CEL_AVALIACAO[p.id]+'”</p></div>':'<p class="cel-vazio">Esperando a avaliação de '+p.cliente+'…</p>')+'<button type="button" class="btn btn-ghost btn-block" data-click="celRecomecar">'+ic('refresh')+'Recomeçar</button>':
+        '<div class="cel-acoes"><button type="button" class="btn btn-ghost" data-click="celIr" data-args="[&quot;conversa&quot;]">'+ic('chat')+'Conversar</button><button type="button" class="btn btn-primary" data-click="celAvancar">'+CEL_ACAO[cel.status]+ic('arrow')+'</button></div>'):
      outro?'<p class="cel-vazio">Você já está em um atendimento. Termine antes de aceitar outro.</p>':
-     '<div class="cel-acoes"><button type="button" class="btn btn-ghost" onclick="celRecusar()">Recusar</button><button type="button" class="btn btn-primary'+(cel.tocou?'':' cel-convite')+'" onclick="celAceitar()">'+ic('check')+'Aceitar</button></div>')+
+     '<div class="cel-acoes"><button type="button" class="btn btn-ghost" data-click="celRecusar">Recusar</button><button type="button" class="btn btn-primary'+(cel.tocou?'':' cel-convite')+'" data-click="celAceitar">'+ic('check')+'Aceitar</button></div>')+
   '</div>';
 }
 function celConversa(){
   const p=celPedidoPor(cel.aceito);
   return '<div class="cel-tela-in cel-chat-in">'+
-    '<button type="button" class="cel-voltar" onclick="celIr(\'pedido\')">'+ic('arrowLeft')+p.servico+'</button>'+
+    '<button type="button" class="cel-voltar" data-click="celIr" data-args="[&quot;pedido&quot;]">'+ic('arrowLeft')+p.servico+'</button>'+
     '<div class="cel-chat-quem">'+avatar({name:p.cliente},28)+'<b>'+p.cliente+'</b><span>Cliente</span></div>'+
     '<div class="cel-msgs" aria-live="polite">'+cel.msgs.map(m=>'<p class="cel-msg'+(m.eu?' eu':'')+'">'+esc(m.t)+'</p>').join('')+
       (cel.escrevendo?'<p class="cel-msg cel-digitando" aria-label="'+p.cliente+' está escrevendo"><i></i><i></i><i></i></p>':'')+'</div>'+
-    '<div class="cel-respostas" role="group" aria-label="Respostas rápidas">'+CEL_RESPOSTAS.map(t=>'<button type="button" class="cel-chip"'+(cel.escrevendo?' disabled':'')+' onclick="celResponder(\''+t+'\')">'+t+'</button>').join('')+'</div>'+
+    '<div class="cel-respostas" role="group" aria-label="Respostas rápidas">'+CEL_RESPOSTAS.map(t=>'<button type="button" class="cel-chip"'+(cel.escrevendo?' disabled':'')+' data-click="celResponder" data-args="'+esc(JSON.stringify([t]))+'">'+t+'</button>').join('')+'</div>'+
   '</div>';
 }
 function celTela(animar){
@@ -130,3 +130,4 @@ function celularSimulado(){
     '<p class="leitor" role="status" id="celVoz"></p>'+
   '</figure>';
 }
+acoes({celTravada,celIr,celRecomecar,celAvancar,celRecusar,celAceitar,celResponder});

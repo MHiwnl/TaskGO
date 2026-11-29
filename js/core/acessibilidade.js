@@ -44,7 +44,7 @@ function a11yAbrirPainel(){
       '<button type="button" class="a11y-op" data-a11y="restaurar">Restaurar padrão</button>'+
     '</div>'+
     '<p id="a11y-estado" class="muted" role="status"></p>'+
-    '<div class="a11y-rodape"><button type="button" class="btn btn-ghost btn-sm" onclick="closeModal()">Fechar</button></div>',{wide:true});
+    '<div class="a11y-rodape"><button type="button" class="btn btn-ghost btn-sm" data-click="fecharPainelA11y">Fechar</button></div>',{wide:true});
   a11yAtualizarPainel(a11yLer());
 }
 /* VLibras só para quem liga a opção: script de terceiro fora das páginas de quem não usa (inclusive a do Pix).
@@ -89,4 +89,5 @@ document.addEventListener('DOMContentLoaded',()=>{
   b.setAttribute('aria-haspopup','dialog');b.onclick=a11yAbrirPainel;
   document.body.appendChild(b);
 });
+acoes({fecharPainelA11y(){closeModal();}});
 a11yAplicar();

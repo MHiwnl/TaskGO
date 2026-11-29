@@ -37,7 +37,7 @@ function render(){
   else if(p==='legal')body=pageLegal();
   else if(p==='acessibilidade')body=pageAcessibilidade();
   else body=pageHome();
-  const pular='<a class="skip-link" href="#conteudo" onclick="event.preventDefault();document.getElementById(\'conteudo\').focus()">Pular para o conteúdo</a>';
+  const pular='<a class="skip-link" href="#conteudo" data-click="pularParaConteudo" data-com="ev">Pular para o conteúdo</a>';
   const conteudo=logada?pular+body:pular+header()+'<main id="conteudo" tabindex="-1">'+body+'</main>';
   const raiz=document.getElementById('root'),html=conteudo+(full?'':footer())+
     (logada||p==='entrar'?'':'<a class="fab-help" href="#/ajuda" title="Ajuda" aria-label="Ajuda">'+ic('help')+'</a>');
@@ -101,3 +101,4 @@ function render(){
     if(route.sub==='oportunidades')setTimeout(carregarPedidos,40);
   }
 }
+acoes({pularParaConteudo(ev){ev.preventDefault();document.getElementById('conteudo').focus()}});
