@@ -22,11 +22,11 @@ function mapaRastreioCard(o,isPro){
   /* Profissional a caminho: só o que ajuda a chegar (tempo, Waze e Cheguei). A posição segue sendo enviada até a chegada. */
   const nav=isPro?'<div class="rastreio-acoes">'+
       '<a class="btn btn-ghost btn-sm" href="'+esc(linkNavegacao(o,'waze'))+'" target="_blank" rel="noopener">'+ic('route')+' Abrir no Waze</a>'+
-      '<button class="btn btn-grad btn-sm" data-chegada onclick="informarChegada(\''+esc(o.id)+'\')"'+(chegando===o.id?' disabled aria-busy="true"':'')+'>'+(chegando===o.id?'<span class="pag-ponto"></span> Confirmando...':ic('mapPin')+' Cheguei')+'</button></div>':'';
+      '<button class="btn btn-grad btn-sm" data-chegada data-click="informarChegada" data-args="'+esc(JSON.stringify([o.id]))+'"'+(chegando===o.id?' disabled aria-busy="true"':'')+'>'+(chegando===o.id?'<span class="pag-ponto"></span> Confirmando...':ic('mapPin')+' Cheguei')+'</button></div>':'';
   return '<div class="rastreio">'+
     '<div class="rastreio-painel" id="rastreio-painel">'+painelRastreio(isPro)+'</div><p id="rastreio-anuncio" class="leitor" role="status"></p>'+
     '<div class="map tracking-map"><div id="mapa-rastreio" class="leaflet-tracking-map" role="application" aria-label="Mapa com '+(isPro?'você':'o profissional')+' e o local do atendimento"></div>'+
-    '<button type="button" class="rastreio-centro" onclick="centralizarRastreio()" aria-label="Centralizar no trajeto" title="Centralizar no trajeto">'+ic('target')+'</button></div>'+
+    '<button type="button" class="rastreio-centro" data-click="centralizarRastreio" aria-label="Centralizar no trajeto" title="Centralizar no trajeto">'+ic('target')+'</button></div>'+
     '<p id="gps-status" class="rastreio-status"></p>'+nav+'</div>';
 }
 function painelRastreio(isPro){
@@ -181,3 +181,4 @@ async function calcularRota(){
 function ChamarDistKm(a,b){const R=6371,dLat=(b[0]-a[0])*Math.PI/180,dLng=(b[1]-a[1])*Math.PI/180;const x=Math.sin(dLat/2)**2+Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLng/2)**2;return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
 
 window.addEventListener('hashchange',()=>{if(rastreio&&!location.hash.includes('/app/pedido/'+rastreio.id))pararRastreio();});
+acoes({informarChegada,centralizarRastreio});

@@ -22,6 +22,8 @@ function executarAcao(el,tipo,ev){
     /* Formulário nunca segue o envio padrão (senha na URL se a ação quebrar). */
     if(tipo==='submit')ev.preventDefault();
     executarAcao(el,tipo,ev);
+    /* Acima dele, quem tem data-sempre também responde (como o clique que sobe até o card). */
+    for(let p=el.parentElement&&el.parentElement.closest('[data-'+tipo+'][data-sempre]');p;p=p.parentElement&&p.parentElement.closest('[data-'+tipo+'][data-sempre]'))executarAcao(p,tipo,ev);
   });
 });
 /* Eventos que não borbulham: escuta na captura e só o próprio alvo responde (o filho não dispara o pai). */

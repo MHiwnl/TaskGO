@@ -40,7 +40,7 @@ function dashMensagens(){
   '<div class="card mensagens-lista" style="padding-top:0">'+list.map(ch=>{
     const pp=chatPeer(ch),last=ch.msgs[ch.msgs.length-1]||{t:'Conversa iniciada após a confirmação do pedido.'},oo=S.orders.find(x=>x.id===ch.orderId);
     const servicos=[...new Set(ch.pedidos.map(id=>{const x=S.orders.find(y=>y.id===id);return x?svc(x.service).n.split(' ')[0]:'';}).filter(Boolean))];
-    return '<div class="rowitem" role="button" tabindex="0" data-fk="chat-'+ch.id+'" aria-current="'+(ch.id===chatAtivo)+'" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click()}" style="cursor:pointer;'+(ch.id===chatAtivo?'background:var(--surface-2);padding-inline:10px':'')+'" onclick="chatAtivo=\''+ch.id+'\';render()">'+avatar(pp,40)+
+    return '<div class="rowitem" role="button" tabindex="0" data-fk="chat-'+ch.id+'" aria-current="'+(ch.id===chatAtivo)+'" data-keydown="teclaAtiva" style="cursor:pointer;'+(ch.id===chatAtivo?'background:var(--surface-2);padding-inline:10px':'')+'" data-click="mensagensAbrirChat" data-args="'+esc(JSON.stringify([ch.id]))+'">'+avatar(pp,40)+
     '<div class="grow"><b>'+esc(pp.name)+'</b><small style="display:block">'+esc(last.t||(last.foto?'Foto':''))+'</small></div>'+
     (oo?'<span class="tag tag-muted">'+esc(servicos.join(', '))+(ch.pedidos.length>1?' · '+ch.pedidos.length+' pedidos':'')+'</span>':'')+'</div>';
   }).join('')+'</div>'+
@@ -57,8 +57,8 @@ function rodapeConversa(o){
   const s=situacaoConta();
   if(s.banido||s.suspenso)return '<p class="conversa-fechada">'+ic('lock')+' '+(s.banido?'Conta banida':'Conta suspensa até '+dataHora(s.suspensoAte))+': você não pode enviar mensagens. <a href="#/app/conta-situacao">Ver situação e recorrer</a></p>';
   return (avisoConversa?'<div class="aviso-conversa" role="alert">'+ic('flag')+'<span>'+esc(avisoConversa)+' <a href="#/app/conta-situacao">Recorrer</a></span></div>':'')+
-  '<form style="display:flex;gap:10px;margin-top:16px" onsubmit="enviarMsg(event)">'+
-    '<label class="btn btn-ghost chat-anexo" aria-label="Enviar foto">'+ic('camera')+'<input type="file" accept="image/*" class="leitor" onchange="enviarFotoConversa(this)"></label>'+
+  '<form style="display:flex;gap:10px;margin-top:16px" data-submit="enviarMsg" data-com="ev">'+
+    '<label class="btn btn-ghost chat-anexo" aria-label="Enviar foto">'+ic('camera')+'<input type="file" accept="image/*" class="leitor" data-change="enviarFotoConversa" data-com="el"></label>'+
     '<input class="input" id="msgIn" aria-label="Mensagem" aria-describedby="regraConversa" placeholder="Escreva uma mensagem..." autocomplete="off" maxlength="2000">'+
   '<button class="btn btn-primary" aria-label="Enviar mensagem">'+ic('arrow')+'</button></form>'+
   '<p class="hint" id="regraConversa" style="margin-top:8px">Não envie números, valores nem contatos. Mensagens assim são barradas e geram aviso na conta.</p>';
@@ -84,3 +84,5 @@ async function enviarMsg(e){
   }
 }
 
+function mensagensAbrirChat(id){chatAtivo=id;render();}
+acoes({mensagensAbrirChat,enviarMsg,enviarFotoConversa});

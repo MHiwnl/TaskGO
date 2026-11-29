@@ -6,10 +6,10 @@ function adminAvisos(){
   if(!avisosAdmin.lista&&!avisosAdmin.carregando&&!avisosAdmin.erro)setTimeout(carregarAvisosAdmin,0);
   const lista=avisosAdmin.lista;
   return '<div class="avisos-grade">'+
-  '<form class="card avisos-form" onsubmit="enviarAvisoSistema(event)">'+
+  '<form class="card avisos-form" data-submit="enviarAvisoSistema" data-com="ev">'+
     '<h2 class="sub">Novo aviso para todos</h2><p class="muted">Chega para clientes, profissionais, suporte e administradores, em Notificações &gt; Sistema, na hora.</p>'+
-    '<div class="field"><label for="aviso-titulo">Título</label><input class="input" id="aviso-titulo" name="titulo" required minlength="3" maxlength="120" placeholder="Ex.: Manutenção no domingo às 2h" oninput="contarAviso()"></div>'+
-    '<div class="field"><label for="aviso-texto">Aviso</label><textarea class="textarea" id="aviso-texto" name="texto" required minlength="5" maxlength="2000" rows="5" placeholder="Escreva o que todo mundo precisa saber e o que fazer." oninput="contarAviso()"></textarea><div class="hint" id="aviso-conta">0 de 2000 caracteres</div></div>'+
+    '<div class="field"><label for="aviso-titulo">Título</label><input class="input" id="aviso-titulo" name="titulo" required minlength="3" maxlength="120" placeholder="Ex.: Manutenção no domingo às 2h" data-input="contarAviso"></div>'+
+    '<div class="field"><label for="aviso-texto">Aviso</label><textarea class="textarea" id="aviso-texto" name="texto" required minlength="5" maxlength="2000" rows="5" placeholder="Escreva o que todo mundo precisa saber e o que fazer." data-input="contarAviso"></textarea><div class="hint" id="aviso-conta">0 de 2000 caracteres</div></div>'+
     '<button class="btn btn-grad" type="submit"'+(avisosAdmin.enviando?' disabled aria-busy="true"':'')+'>'+ic('megafone')+(avisosAdmin.enviando?' Enviando...':' Enviar para todas as contas')+'</button>'+
   '</form>'+
   '<section class="avisos-hist"><h2 class="sub">Avisos enviados</h2>'+
@@ -36,3 +36,4 @@ async function enviarAvisoSistema(ev){
   catch(e){toast(erroLegivel(e,'Não foi possível enviar o aviso.'),'err');}
   avisosAdmin.enviando=false;render();
 }
+acoes({enviarAvisoSistema,contarAviso});

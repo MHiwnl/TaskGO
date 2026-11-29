@@ -7,7 +7,7 @@ const vm=require('node:vm');
 
 function carregar(arquivos){
   const ctx={window:{},document:{addEventListener(){},documentElement:{dataset:{}},getElementById:()=>null,querySelector:()=>null},navigator:{},
-    location:{hash:''},console,setTimeout,clearTimeout,URL,atob:s=>Buffer.from(s,'base64').toString('binary'),
+    location:{hash:''},closeModal(){},console,setTimeout,clearTimeout,URL,atob:s=>Buffer.from(s,'base64').toString('binary'),
     TASKGO_DEMO_MODE:true,S:{orders:[]},route:{},me:()=>null,ic:()=>'',I:{star:''},$:()=>null};
   vm.createContext(ctx);
   for(const a of arquivos)vm.runInContext(fs.readFileSync(a,'utf8'),ctx,{filename:a});

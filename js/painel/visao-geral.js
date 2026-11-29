@@ -31,8 +31,8 @@ function dashVisao(){
   '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px"><h2 class="sub" style="font-size:1.05rem">Últimos pedidos</h2><a href="#/app/pedidos" style="display:inline-block;padding:3px 0;font-size:.84rem;color:var(--brand-2);text-decoration:underline;text-underline-offset:4px">Ver todos</a></div>'+
   (os.slice(0,4).map(o=>orderRow(o)).join('')||'<div class="emptystate">'+ic('list')+'Nenhum pedido ainda</div>')+'</div>'+
   '<div class="card"><h2 class="sub" style="font-size:1.05rem;margin-bottom:16px">Atalhos</h2>'+
-  [['Editar meu perfil','user',"go('/painel')"],['Central de ajuda','help',"go('/ajuda')"]]
-  .map(a=>'<button class="rowitem" onclick="'+a[2]+'"><div class="ico-box">'+ic(a[1])+'</div><div class="grow"><b>'+a[0]+'</b></div>'+ic('arrow')+'</button>').join('')+
+  [['Editar meu perfil','user','/painel'],['Central de ajuda','help','/ajuda']]
+  .map(a=>'<button class="rowitem" data-click="go" data-args="'+esc(JSON.stringify([a[2]]))+'"><div class="ico-box">'+ic(a[1])+'</div><div class="grow"><b>'+a[0]+'</b></div>'+ic('arrow')+'</button>').join('')+
   '</div></div>';
 }
 function orderRow(o){
@@ -46,3 +46,4 @@ function orderRow(o){
   '<div style="text-align:right"><b style="display:block;font-size:.92rem">'+money(o.price)+'</b>'+stTag(o.status)+'</div></a>';
 }
 
+acoes({go});

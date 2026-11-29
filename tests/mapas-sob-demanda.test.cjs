@@ -8,7 +8,7 @@ const fs=require('node:fs');const path=require('node:path');const vm=require('no
 function chamar(arquivo,expr,extra){
   const pedidos=[];
   const no={isConnected:true,textContent:''};
-  const ctx=Object.assign({console,Promise,setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
+  const ctx=Object.assign({console,Promise,acoes(){},closeModal(){},go(){},informarChegada(){},setTimeout:()=>0,clearTimeout(){},setInterval:()=>0,clearInterval(){},
     $:()=>no,document:{getElementById:()=>no,querySelector:()=>no,addEventListener(){}},
     carregarLeaflet:()=>{pedidos.push(arquivo);return new Promise(()=>{});}},extra);
   ctx.window=ctx;ctx.addEventListener=()=>{};vm.createContext(ctx);

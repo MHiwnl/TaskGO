@@ -8,13 +8,13 @@ const ETAPA_CHAMADO={aberto:'Aberto, esperando o suporte',em_atendimento:'Em ate
 let meuChamado=null;
 function emergencia(){
   const id=route.sub==='pedido'?route.id:null;
-  openModal('<div class="modal-head"><div><h3 style="color:var(--danger-text)">Emergência</h3><p>Se alguém corre perigo agora, ligue primeiro para a polícia ou o SAMU.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3 style="color:var(--danger-text)">Emergência</h3><p>Se alguém corre perigo agora, ligue primeiro para a polícia ou o SAMU.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
   '<div style="display:flex;flex-direction:column;gap:10px">'+
   '<a class="btn btn-danger btn-block" href="tel:190">'+ic('phone')+' Ligar para a Polícia Militar (190)</a>'+
   '<a class="btn btn-danger btn-block" href="tel:192">'+ic('phone')+' Ligar para o SAMU (192)</a></div>'+
   (id?'<div class="emerg-suporte"><b>Avisar a equipe da TaskGO</b><p class="muted">O suporte recebe na hora, com o pedido, as duas pessoas e a sua localização (se você permitir).</p>'+
     '<label class="leitor" for="emerg-msg">O que está acontecendo (opcional)</label><textarea class="textarea" id="emerg-msg" maxlength="1000" placeholder="O que está acontecendo (opcional)"></textarea>'+
-    '<button class="btn btn-primary btn-block" id="btnChamarSuporte" onclick="chamarSuporte(\''+esc(id)+'\')">'+ic('bell')+' Chamar o suporte da TaskGO</button>'+
+    '<button class="btn btn-primary btn-block" id="btnChamarSuporte" data-click="chamarSuporte" data-args="'+esc(JSON.stringify([id]))+'">'+ic('bell')+' Chamar o suporte da TaskGO</button>'+
     '<div id="emerg-status" role="status" aria-live="assertive"></div></div>':''));
   if(id)mostrarMeuChamado(id);
 }
@@ -77,9 +77,9 @@ function cartaoChamado(x){
     '</dl>'+
     '<div class="chamado-acoes">'+linkMapa(x.latitude,x.longitude,'Onde quem chamou está')+(p.posicaoProfissional?linkMapa(p.posicaoProfissional.latitude,p.posicaoProfissional.longitude,'Última posição do profissional'):'')+
       '<a class="btn btn-ghost btn-sm" href="tel:190">'+ic('phone')+' 190</a><a class="btn btn-ghost btn-sm" href="tel:192">'+ic('phone')+' 192</a></div>'+
-    (aberto?'<button class="btn btn-danger btn-block" onclick="assumirChamado(\''+esc(x.id)+'\')">Assumir este chamado</button>':
+    (aberto?'<button class="btn btn-danger btn-block" data-click="assumirChamado" data-args="'+esc(JSON.stringify([x.id]))+'">Assumir este chamado</button>':
       '<div class="field" style="margin:12px 0 10px"><label for="nota-'+esc(x.id)+'">O que foi feito</label><input class="input" id="nota-'+esc(x.id)+'" maxlength="500" placeholder="Ex.: falei com o cliente, tudo resolvido."></div>'+
-      '<button class="btn btn-primary btn-block" onclick="resolverChamado(\''+esc(x.id)+'\')">'+ic('check')+' Marcar como resolvido</button>')+
+      '<button class="btn btn-primary btn-block" data-click="resolverChamado" data-args="'+esc(JSON.stringify([x.id]))+'">'+ic('check')+' Marcar como resolvido</button>')+
   '</article>';
 }
 async function carregarChamados(){
@@ -111,9 +111,11 @@ function alertarChamadoNovo(){
 function pararAlerta(){clearInterval(somAlerta);clearInterval(alertaTitulo);somAlerta=null;alertaTitulo=null;atualizarTituloAba&&atualizarTituloAba('app');}
 function avisoPermissaoNotificacao(){
   if(!('Notification' in window)||Notification.permission==='granted')return '';
-  return '<p class="painel-aviso">'+ic('bell')+' Para ouvir e ver os chamados mesmo com a aba em segundo plano, <button type="button" class="log-quem" onclick="Notification.requestPermission().then(()=>render())">permita as notificações</button> e deixe esta aba aberta.</p>';
+  return '<p class="painel-aviso">'+ic('bell')+' Para ouvir e ver os chamados mesmo com a aba em segundo plano, <button type="button" class="log-quem" data-click="permitirNotificacoes">permita as notificações</button> e deixe esta aba aberta.</p>';
 }
 /* Relógios "há X min" andam sozinhos; a lista se atualiza a cada 20 s caso algum evento se perca. */
 setInterval(()=>{document.querySelectorAll('.chamado-tempo').forEach(t=>t.textContent=tempoDesde(Number(t.dataset.desde)));},30000);
 setInterval(()=>{if(route.sub==='suporte'&&ehSuporte(me())&&!DEMO_MODE){const antes=(chamadosSuporte||[]).filter(x=>x.status==='aberto').length;
   apiJSON('/api/suporte/chamados').then(l=>{const novos=l.filter(x=>x.status==='aberto').length;const mudou=JSON.stringify(l)!==JSON.stringify(chamadosSuporte);chamadosSuporte=l;if(novos>antes)alertarChamadoNovo();if(mudou&&!document.querySelector('#conteudo input:focus'))render();}).catch(()=>{});}},20000);
+function permitirNotificacoes(){Notification.requestPermission().then(()=>render());}
+acoes({closeModal,chamarSuporte,assumirChamado,resolverChamado,permitirNotificacoes});

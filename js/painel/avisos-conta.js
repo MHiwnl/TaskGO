@@ -28,12 +28,12 @@ function secaoAvisos(){
   return '<div class="card" id="secaoAvisos" style="margin-top:20px"><h2 class="sub" style="font-size:1.05rem;margin-bottom:6px">Avisos</h2>'+
     '<p class="muted" style="font-size:.88rem;margin-bottom:8px">Pedidos, propostas, chegada, pagamento e avisos da conta.</p>'+
     '<div class="check-row"><div><b style="font-size:.92rem;display:block">E-mail</b><small class="muted">'+(a.emailDisponivel?'Para '+esc(me().email)+'. Mensagens da conversa não vão por e-mail.':'O envio de e-mail não está configurado no servidor.')+'</small></div>'+
-      '<button class="switch'+(a.email&&a.emailDisponivel?' on':'')+'" role="switch" aria-checked="'+!!(a.email&&a.emailDisponivel)+'" aria-label="Avisos por e-mail" '+(a.emailDisponivel?'':'disabled ')+'onclick="alternarAvisoEmail()"><span></span></button></div>'+
+      '<button class="switch'+(a.email&&a.emailDisponivel?' on':'')+'" role="switch" aria-checked="'+!!(a.email&&a.emailDisponivel)+'" aria-label="Avisos por e-mail" '+(a.emailDisponivel?'':'disabled ')+'data-click="alternarAvisoEmail"><span></span></button></div>'+
     '<div class="check-row"><div><b style="font-size:.92rem;display:block">Notificações do navegador</b>'+linhaPush+'</div>'+
-      '<button class="switch'+(pushLigado?' on':'')+'" role="switch" aria-checked="'+pushLigado+'" aria-label="Notificações do navegador" '+(pushSuportado()&&perm!=='denied'?'':'disabled ')+'onclick="alternarAvisoPush()"><span></span></button></div>'+
+      '<button class="switch'+(pushLigado?' on':'')+'" role="switch" aria-checked="'+pushLigado+'" aria-label="Notificações do navegador" '+(pushSuportado()&&perm!=='denied'?'':'disabled ')+'data-click="alternarAvisoPush"><span></span></button></div>'+
     (a.smsDisponivel?'<div class="check-row"><div><b style="font-size:.92rem;display:block">SMS</b><small class="muted">'+(me().phone?'Só pedidos novos e chamados, para '+esc(me().phone)+'.':'Cadastre um telefone no Perfil para receber.')+'</small></div>'+
-      '<button class="switch'+(a.sms&&me().phone?' on':'')+'" role="switch" aria-checked="'+!!(a.sms&&me().phone)+'" aria-label="Avisos por SMS" '+(me().phone?'':'disabled ')+'onclick="alternarAvisoSms()"><span></span></button></div>':'')+
-    (pushLigado?'<button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="testarPush()">'+ic('bell')+'Mandar um aviso de teste</button>':'')+
+      '<button class="switch'+(a.sms&&me().phone?' on':'')+'" role="switch" aria-checked="'+!!(a.sms&&me().phone)+'" aria-label="Avisos por SMS" '+(me().phone?'':'disabled ')+'data-click="alternarAvisoSms"><span></span></button></div>':'')+
+    (pushLigado?'<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-click="testarPush">'+ic('bell')+'Mandar um aviso de teste</button>':'')+
   '</div>';
 }
 async function salvarPreferenciasAvisos(email,push){
@@ -85,3 +85,4 @@ function base64ParaBytes(b64){
   const p='='.repeat((4-b64.length%4)%4),s=atob((b64+p).replace(/-/g,'+').replace(/_/g,'/'));
   return Uint8Array.from(s,c=>c.charCodeAt(0));
 }
+acoes({alternarAvisoEmail,alternarAvisoSms,alternarAvisoPush,testarPush});

@@ -17,7 +17,8 @@ function carregar(){
 /* Elemento falso: dataset e closest(seletor [data-x]) subindo pelos pais. */
 function el(dataset,pai,extra){
   const e=Object.assign({dataset,parent:pai},extra);
-  e.closest=sel=>{const k=sel.slice(6,-1).replace(/-(\w)/g,(m,c)=>c.toUpperCase());let n=e;while(n){if(n.dataset&&n.dataset[k]!==undefined)return n;n=n.parent;}return null;};
+  /* Aceita seletores como [data-click] e [data-click][data-sempre]. */
+  e.closest=sel=>{const ks=[...sel.matchAll(/\[data-([\w-]+)\]/g)].map(m=>m[1].replace(/-(\w)/g,(x,c)=>c.toUpperCase()));let n=e;while(n){if(n.dataset&&ks.every(k=>n.dataset[k]!==undefined))return n;n=n.parent;}return null;};
   return e;
 }
 
@@ -68,4 +69,15 @@ test('data-args inválido não executa',()=>{
   vm.runInContext('globalThis.n=0;acoes({f(){globalThis.n++;}})',ctx);
   ctx.disparar('click',el({click:'f',args:'[1,'}));
   assert.equal(vm.runInContext('n',ctx),0);
+});
+
+test('data-sempre: clique num botão dentro do card também aciona o card (só ele, não outros pais)',()=>{
+  const ctx=carregar();
+  vm.runInContext('globalThis.r=[];acoes({card(){globalThis.r.push("card")},botao(){globalThis.r.push("botao")},lista(){globalThis.r.push("lista")}})',ctx);
+  const lista=el({click:'lista'});
+  const card=el({click:'card',sempre:''},lista);
+  const botao=el({click:'botao'},card);
+  for(const e of [lista,card,botao])e.parentElement=e.parent||null;
+  ctx.disparar('click',botao);
+  assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(r)',ctx)),['botao','card']);
 });

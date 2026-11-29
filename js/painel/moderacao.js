@@ -45,7 +45,7 @@ function dashSituacaoConta(){
   '<section class="card"><h2 class="sub" style="font-size:1.05rem">Recurso</h2>'+
     (!s.avisos?'<p class="muted" style="margin-top:6px;font-size:.9rem">Sem avisos, não há o que contestar.</p>':
      emAnalise?'<p class="muted" style="margin-top:6px;font-size:.9rem">Seu recurso está em análise. A resposta chega nas notificações.</p>':
-     '<form onsubmit="enviarRecurso(event)" style="margin-top:10px">'+
+     '<form data-submit="enviarRecurso" data-com="ev" style="margin-top:10px">'+
      (avisos.some(h=>h.pedidoId)?'<div class="field"><label for="avisoRecurso">Qual aviso você contesta?</label><select class="input" id="avisoRecurso">'+
        opcoesAvisoRecurso(avisos)+'</select></div>':'')+
      '<div class="field"><label for="textoRecurso">O que aconteceu?</label>'+
@@ -99,10 +99,10 @@ function dashAdmin(){
     '<article class="adm-recurso"><div class="adm-quem"><b>'+esc(x.usuario?.nome||'Conta')+'</b><small>'+esc(x.usuario?.email||'')+' · '+esc(x.usuario?.tipo||'')+' · '+(x.usuario?.avisos||0)+' aviso(s)'+(x.usuario?.banido?' · banida':x.usuario?.suspenso?' · suspensa':'')+'</small></div>'+
     '<p>'+esc(x.texto)+'</p><small class="muted">'+dataHora(x.criadoEm)+'</small>'+
     /* O botão vem do recurso, não da lista de avisos (que mostra só os 10 mais recentes). */
-    (x.pedidoId?' <button type="button" class="log-quem" onclick="verConversaPedido(\''+esc(x.pedidoId)+'\')">ver conversa do pedido contestado</button>':'')+
+    (x.pedidoId?' <button type="button" class="log-quem" data-click="verConversaPedido" data-args="'+esc(JSON.stringify([x.pedidoId]))+'">ver conversa do pedido contestado</button>':'')+
     ((x.avisos||[]).length?'<ul class="lista-recursos">'+x.avisos.map(a=>'<li><span class="tag tag-warn">Aviso</span><p>'+esc(a.texto)+'</p><small>'+dataHora(a.quando)+'</small></li>').join('')+'</ul>':'')+
     '<div class="field" style="margin:12px 0 10px"><label for="resp-'+esc(x.id)+'">Resposta para a pessoa (opcional)</label><input class="input" id="resp-'+esc(x.id)+'" maxlength="500"></div>'+
-    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="decidirRecurso(\''+esc(x.id)+'\',\'negar\')">Negar</button><button class="btn btn-primary btn-sm" onclick="decidirRecurso(\''+esc(x.id)+'\',\'aprovar\')">'+ic('check')+' Aprovar e retirar um aviso</button></div></article>').join(''):
+    '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-click="decidirRecurso" data-args="'+esc(JSON.stringify([x.id,'negar']))+'">Negar</button><button class="btn btn-primary btn-sm" data-click="decidirRecurso" data-args="'+esc(JSON.stringify([x.id,'aprovar']))+'">'+ic('check')+' Aprovar e retirar um aviso</button></div></article>').join(''):
     '<p class="muted">Nenhum recurso esperando decisão.</p>')+'</section>'+
   /* Banir e ver as contas fica em Usuários; aqui é só a fila de recursos. */
   secaoDenunciasAdmin()+
@@ -133,7 +133,7 @@ async function verConversaPedido(pedidoId){
   try{
     const [msgs,ped]=await Promise.all([apiJSON('/api/admin/pedidos/'+encodeURIComponent(pedidoId)+'/mensagens','GET',undefined,'Não foi possível abrir a conversa.'),apiJSON('/api/admin/pedidos/'+encodeURIComponent(pedidoId),'GET',undefined,'Não foi possível abrir o pedido.')]);
     const quem=id=>ped.cliente&&ped.cliente.id===id?'Cliente':ped.profissional&&ped.profissional.id===id?'Profissional':'Outra pessoa';
-    openModal('<div class="modal-head"><div><h3>Conversa do pedido</h3><p>Só leitura. Fica registrado que a equipe abriu esta conversa.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+    openModal('<div class="modal-head"><div><h3>Conversa do pedido</h3><p>Só leitura. Fica registrado que a equipe abriu esta conversa.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
       (msgs.length?'<ul class="lista-recursos">'+msgs.map(m=>'<li><span class="tag tag-muted">'+esc(quem(m.autorId))+'</span>'+(m.automatica?' <small class="muted">automática</small>':'')+'<p>'+(m.fotoId?'<small class="muted">[foto enviada]</small> ':'')+esc(m.texto||'')+'</p><small>'+dataHora(m.criadaEm)+'</small></li>').join('')+'</ul>':'<p class="muted">Nenhuma mensagem neste pedido.</p>'));
   }catch(error){toast(erroLegivel(error,'Não foi possível abrir a conversa.'),'err');}
 }
@@ -180,3 +180,4 @@ function opcoesAvisoRecurso(avisos){
   return avisos.filter(h=>h.pedidoId).map(h=>'<option value="'+esc(h.pedidoId)+'">'+esc(h.texto)+' · '+dataHora(h.quando)+'</option>').join('')+
     '<option value="">Não é sobre um pedido</option>';
 }
+acoes({enviarRecurso,verConversaPedido,decidirRecurso,closeModal});

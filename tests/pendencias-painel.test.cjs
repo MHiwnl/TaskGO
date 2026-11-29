@@ -4,7 +4,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
 const raiz=path.join(__dirname,'..');
-const carregar=arquivo=>{const ctx={esc:s=>String(s),dataHora:()=>'25/11 10:00'};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(raiz,arquivo),'utf8'),ctx);return ctx;};
+const carregar=arquivo=>{const ctx={esc:s=>String(s),dataHora:()=>'25/11 10:00',acoes(){},closeModal(){}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(raiz,arquivo),'utf8'),ctx);return ctx;};
 
 test('data máxima do nascimento usa o dia de Recife, não o de UTC',()=>{
   const {dataLocalISO}=carregar('js/painel/verificacao.js');

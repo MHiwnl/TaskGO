@@ -40,16 +40,16 @@ function iconeDaNotif(n){
   return 'list';
 }
 function dashNotificacoes(){
-  if(!DEMO_MODE&&window.__taskgoNotificationsError)return dashHead('Notificações','')+'<div class="card center"><p class="muted">Não foi possível carregar o histórico do servidor.</p><button class="btn btn-ghost" onclick="window.__taskgoNotificationsLoaded=false;window.__taskgoNotificationsError=\'\';render()">Tentar novamente</button></div>';
+  if(!DEMO_MODE&&window.__taskgoNotificationsError)return dashHead('Notificações','')+'<div class="card center"><p class="muted">Não foi possível carregar o histórico do servidor.</p><button class="btn btn-ghost" data-click="notificacoesTentarNovamente">Tentar novamente</button></div>';
   const todas=myNotifs(),unread=todas.filter(n=>!n.read).length;
   const conta=c=>todas.filter(n=>!n.read&&(c==='todas'||categoriaDaNotif(n)===c)).length;
   const list=todas.filter(n=>categoriaNotif==='todas'||categoriaDaNotif(n)===categoriaNotif);
-  const actions=unread?'<button class="btn btn-ghost" onclick="markAllNotifsRead()">'+ic('check')+' Marcar todas como lidas ('+unread+')</button>':'';
+  const actions=unread?'<button class="btn btn-ghost" data-click="markAllNotifsRead">'+ic('check')+' Marcar todas como lidas ('+unread+')</button>':'';
   const abas='<div class="notif-abas" role="tablist" aria-label="Categorias de notificação">'+CATEGORIAS_NOTIF.map(c=>{const n=conta(c[0]);
-    return '<button type="button" role="tab" aria-selected="'+(categoriaNotif===c[0])+'" class="notif-aba'+(categoriaNotif===c[0]?' ativa':'')+'" onclick="categoriaNotif=\''+c[0]+'\';render()">'+ic(c[2])+'<span>'+c[1]+'</span>'+(n?'<span class="aba-n">'+fmtContador(n)+'</span>':'')+'</button>';}).join('')+'</div>';
+    return '<button type="button" role="tab" aria-selected="'+(categoriaNotif===c[0])+'" class="notif-aba'+(categoriaNotif===c[0]?' ativa':'')+'" data-click="notificacoesCategoria" data-args="'+esc(JSON.stringify([c[0]]))+'">'+ic(c[2])+'<span>'+c[1]+'</span>'+(n?'<span class="aba-n">'+fmtContador(n)+'</span>':'')+'</button>';}).join('')+'</div>';
   const rows=list.map((n,i)=>{
     const key=String(n.id).replace(/[^a-zA-Z0-9_-]/g,''),cat=categoriaDaNotif(n);
-    return '<div class="rowitem notif-linha notif-'+cat+(!n.read?' rowitem-nova':'')+'" style="--i:'+Math.min(i,8)+'" role="button" tabindex="0" onclick="openNotif(\''+key+'\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();openNotif(\''+key+'\')}">'+
+    return '<div class="rowitem notif-linha notif-'+cat+(!n.read?' rowitem-nova':'')+'" style="--i:'+Math.min(i,8)+'" role="button" tabindex="0" data-click="openNotif" data-args="'+esc(JSON.stringify([key]))+'" data-keydown="teclaAtiva">'+
       '<div class="ico-box">'+ic(iconeDaNotif(n))+'</div>'+
       '<div class="grow"><span class="notif-cat">'+({pedidos:'Pedidos',conta:'Conta',sistema:'Sistema'})[cat]+'</span><b>'+esc(n.t||'Notificação')+'</b><small>'+esc(n.d||'')+'</small>'+'<small class="notif-abrir">'+(rotaDaNotif(n)?'Abrir':'Ver aviso')+' '+ic('arrow')+'</small>'+'</div>'+
       '<span class="muted notif-quando">'+dt(n.ts)+'</span></div>';
@@ -59,3 +59,6 @@ function dashNotificacoes(){
   return dashHead('Notificações',subtitle+' Pedidos, conta e avisos do sistema.',actions)+abas+
     (list.length?'<div class="notif-lista">'+rows+'</div>':'<div class="card emptystate">'+ic('bell')+'<b>'+vazio+'</b><p class="muted" style="margin-top:8px">'+(categoriaNotif==='sistema'?'Quando a TaskGO mandar um aviso para todos, ele aparece aqui.':'Novos trabalhos, propostas e avisos sobre seus pedidos aparecem aqui.')+'</p></div>');
 }
+function notificacoesTentarNovamente(){window.__taskgoNotificationsLoaded=false;window.__taskgoNotificationsError='';render();}
+function notificacoesCategoria(c){categoriaNotif=c;render();}
+acoes({notificacoesTentarNovamente,markAllNotifsRead,notificacoesCategoria,openNotif});

@@ -27,10 +27,10 @@ function blocoAjudaRapida(){
   if(!AJ.estado){carregarAjudaRapida();return '';}
   const on=ajudanteAtivo();
   return '<section class="inicio-bloco ajuda-bloco'+(on?' ligada':'')+'" aria-labelledby="ini-ajuda"><div class="inicio-cab"><h2 class="sub" id="ini-ajuda">'+ic('boia','ic-svc-ajuda')+'Ajuda rápida</h2>'+
-      '<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="Receber pedidos de ajuda rápida"'+(AJ.salvando?' disabled':'')+' onclick="alternarAjudaRapida()"><span></span></button></div>'+
+      '<button class="switch'+(on?' on':'')+'" role="switch" aria-checked="'+on+'" aria-label="Receber pedidos de ajuda rápida"'+(AJ.salvando?' disabled':'')+' data-click="alternarAjudaRapida"><span></span></button></div>'+
     '<p class="ajuda-estado">'+(on?'<b>Ligada.</b> Pedidos de ajuda a até 40 km chegam para você enquanto esta área estiver aberta.':
       '<b>Desligada.</b> Ligue para receber pedidos de ajuda de pessoas perto de você, a partir de '+money(AJUDA_MINIMO)+'.')+'</p>'+
-    (AJ.estado.conhece?'<button type="button" class="link-btn" onclick="abrirPassoAjuda(0)">Ver como funciona</button>':'')+
+    (AJ.estado.conhece?'<button type="button" class="link-btn" data-click="abrirPassoAjuda" data-args="[0]">Ver como funciona</button>':'')+
   '</section>';
 }
 
@@ -91,19 +91,21 @@ function irPassoAjuda(i){
 }
 function htmlPassoAjuda(){
   const p=PASSOS_AJUDA[AJ.passo],n=PASSOS_AJUDA.length,ultimo=AJ.passo===n-1,verificado=!!(AJ.estado&&AJ.estado.verificado);
-  const fim=AJ.estado&&AJ.estado.conhece?'<button type="button" class="btn btn-primary" onclick="closeModal()">Entendi</button>':
-    verificado?'<button type="button" class="btn btn-primary" onclick="closeModal();salvarAjudaRapida(true)"'+(AJ.salvando?' disabled':'')+'>'+ic('boia')+'Ligar ajuda rápida</button>':
-    '<button type="button" class="btn btn-primary" onclick="pedirVerificacaoAjuda()">'+ic('shield')+'Verificar minha identidade</button>';
+  const fim=AJ.estado&&AJ.estado.conhece?'<button type="button" class="btn btn-primary" data-click="closeModal">Entendi</button>':
+    verificado?'<button type="button" class="btn btn-primary" data-click="ajudaFecharLigar"'+(AJ.salvando?' disabled':'')+'>'+ic('boia')+'Ligar ajuda rápida</button>':
+    '<button type="button" class="btn btn-primary" data-click="pedirVerificacaoAjuda">'+ic('shield')+'Verificar minha identidade</button>';
   return '<figure class="passo-foto"><img src="assets/ajuda/'+p.foto+'" alt="'+esc(p.alt)+'" width="900" height="600" decoding="async"></figure>'+
     '<div class="passo-corpo">'+
-      '<ol class="passo-marcas" aria-label="Passo '+(AJ.passo+1)+' de '+n+'">'+PASSOS_AJUDA.map((_,k)=>'<li'+(k===AJ.passo?' class="atual" aria-current="step"':k<AJ.passo?' class="feito"':'')+'><button type="button" onclick="irPassoAjuda('+k+')" aria-label="Ir para o passo '+(k+1)+'"></button></li>').join('')+'</ol>'+
+      '<ol class="passo-marcas" aria-label="Passo '+(AJ.passo+1)+' de '+n+'">'+PASSOS_AJUDA.map((_,k)=>'<li'+(k===AJ.passo?' class="atual" aria-current="step"':k<AJ.passo?' class="feito"':'')+'><button type="button" data-click="irPassoAjuda" data-args="'+esc(JSON.stringify([k]))+'" aria-label="Ir para o passo '+(k+1)+'"></button></li>').join('')+'</ol>'+
       '<h2 class="passo-titulo"><span>'+p.leve+'</span> <strong>'+p.forte+'</strong></h2>'+
       (p.texto?'<p class="passo-texto">'+esc(p.texto)+'</p>':'')+
       (p.lista?'<ul class="passo-lista">'+p.lista.map(x=>'<li>'+ic('check')+'<span>'+esc(x)+'</span></li>').join('')+'</ul>':'')+
       (ultimo&&!verificado&&!(AJ.estado&&AJ.estado.conhece)?'<p class="passo-nota">'+ic('shield')+'<span>Só quem tem a identidade verificada pode ajudar. A verificação leva um documento e uma selfie.</span></p>':'')+
       '<div class="passos-acoes">'+
-        (AJ.passo?'<button type="button" class="btn btn-ghost" onclick="irPassoAjuda('+(AJ.passo-1)+')">'+ic('arrowLeft')+'Voltar</button>':'<button type="button" class="btn btn-ghost" onclick="closeModal()">Agora não</button>')+
-        (ultimo?fim:'<button type="button" class="btn btn-primary" onclick="irPassoAjuda('+(AJ.passo+1)+')">Próximo'+ic('arrow')+'</button>')+
+        (AJ.passo?'<button type="button" class="btn btn-ghost" data-click="irPassoAjuda" data-args="'+esc(JSON.stringify([AJ.passo-1]))+'">'+ic('arrowLeft')+'Voltar</button>':'<button type="button" class="btn btn-ghost" data-click="closeModal">Agora não</button>')+
+        (ultimo?fim:'<button type="button" class="btn btn-primary" data-click="irPassoAjuda" data-args="'+esc(JSON.stringify([AJ.passo+1]))+'">Próximo'+ic('arrow')+'</button>')+
       '</div>'+
     '</div>';
 }
+function ajudaFecharLigar(){closeModal();salvarAjudaRapida(true);}
+acoes({alternarAjudaRapida,abrirPassoAjuda,closeModal,ajudaFecharLigar,pedirVerificacaoAjuda,irPassoAjuda});

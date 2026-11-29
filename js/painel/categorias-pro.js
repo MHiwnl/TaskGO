@@ -27,7 +27,7 @@ function blocoCategoriasPro(){
   return '<div class="card" style="margin-top:20px"><div class="inicio-cab"><h2 class="sub" style="font-size:1.05rem">O que você sabe fazer</h2><span class="muted">'+l.length+' de '+MAX_CATEGORIAS+'</span></div>'+
     '<p class="muted" style="font-size:.88rem;margin:6px 0 12px">Você recebe pedidos de todas as categorias marcadas. A primeira é a principal, que aparece no seu perfil.</p>'+
     (l.length?'<ul class="cats-pro">'+l.map((id,i)=>{const s=svc(id);return '<li>'+ic(s.ico,'ic-svc-'+s.id)+'<span>'+esc(s.n)+'</span>'+(i===0?'<span class="tag tag-info">Principal</span>':'')+'</li>';}).join('')+'</ul>':'<p class="muted">Nenhuma categoria.</p>')+
-    '<button class="btn btn-ghost btn-sm" onclick="abrirCategoriasPro()">'+ic('edit')+'Escolher categorias</button></div>';
+    '<button class="btn btn-ghost btn-sm" data-click="abrirCategoriasPro">'+ic('edit')+'Escolher categorias</button></div>';
 }
 function abrirCategoriasPro(){
   CATS.edicao=categoriasDoPro();CATS.busca='';
@@ -37,17 +37,17 @@ function htmlCategoriasPro(){
   const sel=CATS.edicao,q=semAcentoBusca(CATS.busca||'');
   const casa=s=>!q||semAcentoBusca(s.n+' '+s.d+' '+(TERMOS_SERVICO[s.id]||[]).join(' ')).includes(q);
   const grupos=GRUPOS_SERVICOS.map(g=>[g[0],g[1].map(svc).filter(casa)]).filter(g=>g[1].length);
-  return '<div class="modal-head"><div><h3>O que você sabe fazer</h3><p>Marque até '+MAX_CATEGORIAS+'. A primeira marcada é a principal.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<div class="opt-busca">'+ic('search')+'<label class="leitor" for="catBusca">Procurar categoria</label><input class="input" id="catBusca" type="search" placeholder="Ex.: chaveiro, bolo, pneu" value="'+esc(CATS.busca||'')+'" oninput="CATS.busca=this.value;pintarListaCategorias()" autocomplete="off"></div>'+
+  return '<div class="modal-head"><div><h3>O que você sabe fazer</h3><p>Marque até '+MAX_CATEGORIAS+'. A primeira marcada é a principal.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<div class="opt-busca">'+ic('search')+'<label class="leitor" for="catBusca">Procurar categoria</label><input class="input" id="catBusca" type="search" placeholder="Ex.: chaveiro, bolo, pneu" value="'+esc(CATS.busca||'')+'" data-input="categoriasBuscar" data-com="valor" autocomplete="off"></div>'+
     '<p class="cats-contagem" id="catConta" aria-live="polite">'+contagemCategorias()+'</p>'+
     '<div class="cats-escolha" id="catLista">'+listaCategorias(grupos,sel)+'</div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="catSalvar" onclick="salvarCategoriasPro()">'+ic('check')+'Salvar</button></div>';
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="catSalvar" data-click="salvarCategoriasPro">'+ic('check')+'Salvar</button></div>';
 }
 function contagemCategorias(){const s=CATS.edicao;return s.length?s.length+' de '+MAX_CATEGORIAS+' · principal: <b>'+esc(svc(s[0]).n)+'</b>':'Nenhuma marcada';}
 function listaCategorias(grupos,sel){
   if(!grupos.length)return '<p class="muted">Nenhuma categoria encontrada.</p>';
   return grupos.map(g=>'<fieldset class="cats-grupo"><legend>'+esc(g[0])+'</legend>'+g[1].map(s=>
-    '<label class="chip-check"><input type="checkbox" value="'+s.id+'"'+(sel.includes(s.id)?' checked':'')+' onchange="marcarCategoria(this)"><span>'+ic(s.ico)+esc(s.n)+'</span></label>').join('')+'</fieldset>').join('');
+    '<label class="chip-check"><input type="checkbox" value="'+s.id+'"'+(sel.includes(s.id)?' checked':'')+' data-change="marcarCategoria" data-com="el"><span>'+ic(s.ico)+esc(s.n)+'</span></label>').join('')+'</fieldset>').join('');
 }
 function pintarListaCategorias(){
   const q=semAcentoBusca(CATS.busca||'');
@@ -72,3 +72,5 @@ async function salvarCategoriasPro(){
     closeModal();toast('Categorias salvas. As oportunidades de todas já aparecem.','ok');render();
   }catch(e){toast(erroLegivel(e,'Não foi possível salvar.'),'err');if(b)b.disabled=false;}
 }
+function categoriasBuscar(v){CATS.busca=v;pintarListaCategorias();}
+acoes({abrirCategoriasPro,closeModal,categoriasBuscar,marcarCategoria,salvarCategoriasPro});

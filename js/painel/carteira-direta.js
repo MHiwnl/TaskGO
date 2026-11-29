@@ -22,8 +22,8 @@ function secaoChaveRecebimento(){
   const k=RESGATE.chave;
   return '<section class="carteira-bloco"><h2 class="sub">Receber dos clientes</h2>'+
     '<p class="t2" style="margin:6px 0 14px">No fim de cada serviço, o cliente vê um QR do Pix com esta chave e o valor.</p>'+
-    (k&&!RESGATE.editar?'<p class="resgate-chave">'+ic('pix')+'<span>'+esc(TIPOS_CHAVE[k.tipo]||k.tipo)+': <b>'+esc(k.chave)+'</b></span><button type="button" class="link-btn" onclick="RESGATE.editar=true;render()">trocar</button></p>':
-    '<form class="grid g2 form-chave" style="gap:0 16px" onsubmit="salvarChavePix(event)" novalidate><div class="field"><label for="chTipo">Tipo de chave</label><select class="select" id="chTipo" onchange="trocarTipoChave()">'+
+    (k&&!RESGATE.editar?'<p class="resgate-chave">'+ic('pix')+'<span>'+esc(TIPOS_CHAVE[k.tipo]||k.tipo)+': <b>'+esc(k.chave)+'</b></span><button type="button" class="link-btn" data-click="resgateEditarChave">trocar</button></p>':
+    '<form class="grid g2 form-chave" style="gap:0 16px" data-submit="salvarChavePix" data-com="ev" novalidate><div class="field"><label for="chTipo">Tipo de chave</label><select class="select" id="chTipo" data-change="trocarTipoChave">'+
       Object.entries(TIPOS_CHAVE).map(e=>'<option value="'+e[0]+'">'+e[1]+'</option>').join('')+'</select></div>'+
       '<div class="field"><label for="chValor">Chave Pix</label>'+inputChave('CPF')+'<p class="hint" id="chErro" role="alert" hidden></p></div>'+
       '<div><button class="btn btn-primary">'+ic('check')+'Salvar chave</button></div></form>')+
@@ -40,16 +40,16 @@ function secaoCobrancaAutomatica(){
   if(ativo){
     const c=(PG.cartoes||[]).find(x=>x.id===ativo);
     corpo='<p class="taxa-auto-ligada">'+ic('checkCircle')+'<span><b>Ligada</b> no '+(c?nome(c):'cartão autorizado')+'. A taxa de cada serviço é cobrada quando você confirma que recebeu.</span></p>'+
-      '<button type="button" class="btn btn-ghost btn-sm" onclick="definirCobrancaAutomatica(null)"'+(autorizaTaxa.salvando?' disabled':'')+'>Desligar</button>';
+      '<button type="button" class="btn btn-ghost btn-sm" data-click="definirCobrancaAutomatica" data-args="[null]"'+(autorizaTaxa.salvando?' disabled':'')+'>Desligar</button>';
   }else if(!cs.length){
     corpo='<p class="t2">Cadastre um cartão de crédito e autorize a cobrança da taxa de cada serviço.</p>'+
       (cartaoNaPagina()?'<p class="hint">Pague uma taxa em aberto com "Cartão de crédito", na página segura do Asaas: o cartão fica salvo aqui para as próximas.</p>':
-        '<button type="button" class="btn btn-primary btn-sm" onclick="novoCartao(c=>{autorizaTaxa.cartao=c.id;render();})">'+ic('plus')+'Cadastrar cartão</button>');
+        '<button type="button" class="btn btn-primary btn-sm" data-click="autorizaCartaoNovo">'+ic('plus')+'Cadastrar cartão</button>');
   }else{
     if(!cs.some(c=>c.id===autorizaTaxa.cartao))autorizaTaxa.cartao=(cs.find(c=>c.padrao)||cs[0]).id;
     corpo='<div class="formas" role="radiogroup" aria-label="Cartão para a taxa">'+cs.map(c=>opcaoPag('taxaCartao',c.id,autorizaTaxa.cartao,nome(c),textoCartao(c),'card','autorizaTaxa.cartao=this.value;marcarForma(this)')).join('')+'</div>'+
-      '<label class="check-linha"><input type="checkbox"'+(autorizaTaxa.aceito?' checked':'')+' onchange="autorizaTaxa.aceito=this.checked"> Autorizo a TaskGO a cobrar neste cartão a taxa de cada serviço que eu receber.</label>'+
-      '<button type="button" class="btn btn-primary btn-sm" onclick="definirCobrancaAutomatica(autorizaTaxa.cartao)"'+(autorizaTaxa.salvando?' disabled':'')+'>'+ic('lock')+'Ligar cobrança automática</button>';
+      '<label class="check-linha"><input type="checkbox"'+(autorizaTaxa.aceito?' checked':'')+' data-change="autorizaTaxaAceito" data-com="checked"> Autorizo a TaskGO a cobrar neste cartão a taxa de cada serviço que eu receber.</label>'+
+      '<button type="button" class="btn btn-primary btn-sm" data-click="autorizaLigarCobranca"'+(autorizaTaxa.salvando?' disabled':'')+'>'+ic('lock')+'Ligar cobrança automática</button>';
   }
   return '<section class="carteira-bloco"><h2 class="sub">Taxa da TaskGO</h2><p class="t2" style="margin:6px 0 14px">'+(souPro()?'10% nos serviços comuns e recorrentes (Plano Pro), de 12% a 6% nas obras e 10% na ajuda rápida.':'15% nos serviços comuns, 12% a partir de R$ 1.000, de 12% a 6% nas obras e 10% na ajuda rápida.')+'</p>'+corpo+'</section>';
 }
@@ -104,11 +104,11 @@ function secaoRelatorio(){
   const nome=m=>{const [a,n]=m.split('-').map(Number);return new Date(a,n-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});};
   const linha=(r,v)=>'<div><dt>'+r+'</dt><dd>'+v+'</dd></div>';
   return '<section class="carteira-bloco"><h2 class="sub">Relatório do mês</h2>'+
-    '<div class="field" style="max-width:260px;margin-top:10px"><label for="relMes">Mês</label><select class="select" id="relMes" onchange="RELATORIO.mes=this.value;RELATORIO.lista=null;RELATORIO.erro=\'\';render()">'+
+    '<div class="field" style="max-width:260px;margin-top:10px"><label for="relMes">Mês</label><select class="select" id="relMes" data-change="relatorioMudarMes" data-com="valor">'+
       meses.map(m=>'<option value="'+m+'"'+(m===RELATORIO.mes?' selected':'')+'>'+nome(m)+'</option>').join('')+'</select></div>'+
     (RELATORIO.erro?'<p class="pag-recusa">'+esc(RELATORIO.erro)+'</p>':RELATORIO.lista===null?'<p class="muted">Carregando…</p>':
       '<dl class="resumo-pedido">'+linha('Recebido',money(entra))+linha('Taxas da TaskGO','− '+money(sai))+linha('Líquido','<b>'+money(entra-sai)+'</b>')+linha('Movimentos',String(l.length))+'</dl>'+(RELATORIO.incompleto?'<p class="hint">Histórico longo demais para carregar inteiro: os totais deste mês podem estar incompletos.</p>':'')+
-      (l.length?'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:14px" onclick="baixarRelatorio()">'+ic('file')+'Baixar planilha</button>':''))+'</section>';
+      (l.length?'<button type="button" class="btn btn-ghost btn-sm" style="margin-top:14px" data-click="baixarRelatorio">'+ic('file')+'Baixar planilha</button>':''))+'</section>';
 }
 function baixarRelatorio(){
   const n=v=>Number(v).toFixed(2).replace('.',','),l=(RELATORIO.lista||[]).slice().sort((a,b)=>a.criadaEm-b.criadaEm);
@@ -124,6 +124,12 @@ function pagamentosCliente(){
   const pagos=myOrders().filter(o=>o.status==='concluido').sort((a,b)=>(b.completedAt||b.created)-(a.completedAt||a.created));
   return '<section class="carteira-bloco"><h2 class="sub">Serviços pagos</h2>'+
     (pagos.length?'<ul class="mov-lista">'+pagos.map(o=>'<li><div><b>'+esc(svc(o.service).n)+'</b><small>'+dataHora(o.completedAt||o.created)+' · '+esc(o.professionalName||'Profissional')+' · '+esc(rotuloPagamentoPedido(o))+'</small></div>'+
-      '<span class="mov-valor">'+money(o.price)+'</span><button type="button" class="btn btn-ghost btn-sm" onclick="baixarRecibo(\''+esc(o.id)+'\')">'+ic('file')+'Recibo</button></li>').join('')+'</ul>':
+      '<span class="mov-valor">'+money(o.price)+'</span><button type="button" class="btn btn-ghost btn-sm" data-click="baixarRecibo" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('file')+'Recibo</button></li>').join('')+'</ul>':
       '<p class="muted" style="margin-top:8px">Quando um serviço seu for concluído, ele aparece aqui com o recibo.</p>')+'</section>';
 }
+function resgateEditarChave(){RESGATE.editar=true;render();}
+function autorizaCartaoNovo(){novoCartao(c=>{autorizaTaxa.cartao=c.id;render();});}
+function autorizaTaxaAceito(marcado){autorizaTaxa.aceito=marcado;}
+function autorizaLigarCobranca(){definirCobrancaAutomatica(autorizaTaxa.cartao);}
+function relatorioMudarMes(v){RELATORIO.mes=v;RELATORIO.lista=null;RELATORIO.erro='';render();}
+acoes({resgateEditarChave,salvarChavePix:(...a)=>salvarChavePix(...a),trocarTipoChave,definirCobrancaAutomatica,autorizaCartaoNovo,autorizaTaxaAceito,autorizaLigarCobranca,relatorioMudarMes,baixarRelatorio,baixarRecibo});

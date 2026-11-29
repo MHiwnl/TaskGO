@@ -47,21 +47,21 @@ function dashAgenda(){
   const itens=agendaItens(agendaDia),sel=dias[agendaDia];
   const atend=itens.filter(e=>e.tipo==='atendimento'),total=atend.reduce((a,b)=>a+(Number(b.v)||0),0);
   const corpo=!DEMO_MODE&&!agendaDados?'<div class="card center" role="status">Carregando a agenda...</div>':
-    agendaDados&&agendaDados.erro?'<div class="card emptystate" role="alert">'+ic('cal')+'<b>'+esc(agendaDados.erro)+'</b><button class="btn btn-ghost" style="margin-top:12px" onclick="agendaDados=null;render()">Tentar de novo</button></div>':
+    agendaDados&&agendaDados.erro?'<div class="card emptystate" role="alert">'+ic('cal')+'<b>'+esc(agendaDados.erro)+'</b><button class="btn btn-ghost" style="margin-top:12px" data-click="agendaRecarregar">Tentar de novo</button></div>':
     itens.length?itens.map(e=>e.tipo==='bloqueio'?
       '<div class="rowitem agenda-bloqueio"><div class="agenda-hora"><b>'+esc(e.h)+'</b></div>'+
       '<div class="grow"><b>'+ic('lock')+' '+esc(e.t)+'</b><small>Nenhum pedido agendado entra neste horário.</small></div>'+
-      (e.id?'<button type="button" class="btn btn-ghost btn-sm" onclick="desbloquearHorario(\''+esc(e.id)+'\')">Desbloquear</button>':'')+'</div>':
-      '<div class="rowitem"'+(e.id?' role="button" tabindex="0" style="cursor:pointer" onclick="go(\'/app/pedido/'+esc(e.id)+'\')"':'')+'>'+
+      (e.id?'<button type="button" class="btn btn-ghost btn-sm" data-click="desbloquearHorario" data-args="'+esc(JSON.stringify([e.id]))+'">Desbloquear</button>':'')+'</div>':
+      '<div class="rowitem"'+(e.id?' role="button" tabindex="0" style="cursor:pointer" data-click="go" data-args="'+esc(JSON.stringify(['/app/pedido/'+e.id]))+'"':'')+'>'+
       '<div class="agenda-hora"><b>'+esc(e.h)+'</b></div>'+
       '<div class="grow"><b>'+esc(e.t)+'</b><small>'+ic('mapPin')+' '+esc(e.b||'—')+(e.v?' · '+money(e.v):'')+'</small></div>'+
       '<span class="tag '+(e.st==='confirmado'?'tag-ok':'tag-warn')+'">'+esc(e.st)+'</span></div>').join(''):
     '<div class="card emptystate">'+ic('cal')+'<b>Dia livre</b><p style="margin-top:6px">Pedidos agendados para este dia aparecem em Oportunidades.</p>'+
     '<a class="btn btn-primary" style="margin-top:16px" href="#/app/oportunidades">Ver oportunidades</a></div>';
-  return dashHead('Agenda','Atendimentos marcados e horários bloqueados. Cada atendimento ocupa 2 horas.','<button class="btn btn-ghost" onclick="bloquearHorario()">'+ic('lock')+' Bloquear horário</button>')+
+  return dashHead('Agenda','Atendimentos marcados e horários bloqueados. Cada atendimento ocupa 2 horas.','<button class="btn btn-ghost" data-click="bloquearHorario">'+ic('lock')+' Bloquear horário</button>')+
   '<div style="margin-bottom:22px"><div class="grid agenda-dias">'+
   dias.map((d,i)=>{const it=agendaItens(i),q=it.filter(e=>e.tipo==='atendimento').length,b=it.some(e=>e.tipo==='bloqueio');
-    return '<button type="button" data-fk="dia-'+i+'" aria-pressed="'+(i===agendaDia)+'" class="dia '+(i===agendaDia?'sel':'')+(b?' tem-bloqueio':'')+'" onclick="agendaDia='+i+';render()">'+
+    return '<button type="button" data-fk="dia-'+i+'" aria-pressed="'+(i===agendaDia)+'" class="dia '+(i===agendaDia?'sel':'')+(b?' tem-bloqueio':'')+'" data-click="agendaSelecionarDia" data-args="'+esc(JSON.stringify([i]))+'">'+
     '<span class="muted" style="display:block;font-size:.72rem">'+(i===0?'HOJE':d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','').toUpperCase())+'</span>'+
     '<div style="font-family:var(--font-mono);font-size:1.3rem;font-weight:600;margin:4px 0">'+d.getDate()+'</div>'+
     '<span class="tag '+(q?'tag-info':'tag-muted')+'">'+q+'</span></button>';}).join('')+'</div></div>'+
@@ -71,14 +71,14 @@ function dashAgenda(){
 }
 function bloquearHorario(){
   const d=new Date(inicioDoDia(Date.now()).getTime()+agendaDia*864e5),iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  openModal('<div class="modal-head"><div><h3>Bloquear horário</h3><p>Pedidos agendados nesse período não chegam para você.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Bloquear horário</h3><p>Pedidos agendados nesse período não chegam para você.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
   '<div class="field"><label for="blData">Data</label><input class="input" id="blData" type="date" value="'+iso+'" min="'+new Date().toISOString().slice(0,10)+'"></div>'+
-  '<label class="pag-check"><input type="checkbox" id="blDia" onchange="document.getElementById(\'blHoras\').hidden=this.checked"> Dia todo</label>'+
+  '<label class="pag-check"><input type="checkbox" id="blDia" data-change="agendaDiaTodo" data-com="checked"> Dia todo</label>'+
   '<div class="grid g2" id="blHoras" style="gap:0 14px"><div class="field"><label for="blDe">Das</label><input class="input" id="blDe" type="time" value="12:00"></div>'+
   '<div class="field"><label for="blAte">Até</label><input class="input" id="blAte" type="time" value="13:00"></div></div>'+
   '<div class="field"><label for="blMotivo">Motivo (opcional)</label><input class="input" id="blMotivo" maxlength="80" placeholder="Almoço, consulta, folga..."></div>'+
   '<p id="blErro" class="pag-recusa" role="alert" hidden></p>'+
-  '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="blSalvar" onclick="salvarBloqueio()">'+ic('lock')+'Bloquear</button></div>');
+  '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Cancelar</button><button class="btn btn-primary" id="blSalvar" data-click="salvarBloqueio">'+ic('lock')+'Bloquear</button></div>');
 }
 async function salvarBloqueio(){
   const data=$('#blData').value,diaTodo=$('#blDia').checked,erro=$('#blErro');
@@ -96,3 +96,7 @@ async function desbloquearHorario(id){
   try{await apiJSON('/api/agenda/bloqueios/'+encodeURIComponent(id),'DELETE');toast('Horário liberado','ok');agendaDados=null;render();}
   catch(e){toast(erroLegivel(e,'Não foi possível desbloquear.'),'err');}
 }
+function agendaRecarregar(){agendaDados=null;render();}
+function agendaSelecionarDia(i){agendaDia=i;render();}
+function agendaDiaTodo(marcado){document.getElementById('blHoras').hidden=marcado;}
+acoes({agendaRecarregar,agendaSelecionarDia,agendaDiaTodo,bloquearHorario,salvarBloqueio,desbloquearHorario,closeModal,go});

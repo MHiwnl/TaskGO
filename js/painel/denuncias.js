@@ -12,17 +12,17 @@ function carregarJaDenunciados(){
 function botaoDenunciar(pedidoId,nome){
   carregarJaDenunciados();
   if(JA_DENUNCIADOS&&JA_DENUNCIADOS.has(pedidoId))return '<span class="denuncia-enviada" role="status">'+ic('checkCircle')+' Denúncia enviada · em análise</span>';
-  return '<button type="button" class="btn btn-ghost btn-sm btn-denunciar" onclick="abrirDenuncia(\''+esc(pedidoId)+'\',\''+esc(String(nome||'').replace(/'/g,''))+'\')">'+ic('flag')+' Denunciar</button>';
+  return '<button type="button" class="btn btn-ghost btn-sm btn-denunciar" data-click="abrirDenuncia" data-args="'+esc(JSON.stringify([pedidoId,String(nome||'').replace(/'/g,'')]))+'">'+ic('flag')+' Denunciar</button>';
 }
 function abrirDenuncia(pedidoId,nome){
-  openModal('<div class="modal-head"><div><h3>Denunciar '+esc(nome||'esta pessoa')+'</h3><p>A denúncia vai para a equipe da TaskGO. A outra pessoa não fica sabendo quem denunciou.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<form onsubmit="enviarDenuncia(event,\''+esc(pedidoId)+'\')">'+
+  openModal('<div class="modal-head"><div><h3>Denunciar '+esc(nome||'esta pessoa')+'</h3><p>A denúncia vai para a equipe da TaskGO. A outra pessoa não fica sabendo quem denunciou.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<form data-submit="enviarDenuncia" data-args="'+esc(JSON.stringify([pedidoId]))+'" data-com="ev">'+
     '<fieldset class="field motivos-denuncia"><legend>O que aconteceu?</legend>'+MOTIVOS_DENUNCIA.map((m,i)=>'<label class="motivo"><input type="radio" name="motivo" value="'+m[0]+'"'+(i===0?' required':'')+'><span>'+m[1]+'</span></label>').join('')+'</fieldset>'+
     '<div class="field"><label for="texto-denuncia">Conte com suas palavras (opcional, obrigatório em "Outro motivo")</label><textarea class="textarea" id="texto-denuncia" name="texto" maxlength="2000" placeholder="O que foi dito ou feito, e quando."></textarea></div>'+
     '<p class="hint" style="margin-bottom:16px">Em perigo? Use o botão de emergência do pedido ou ligue 190.</p>'+
-    '<div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost btn-block" onclick="closeModal()">Voltar</button><button class="btn btn-danger btn-block" id="btnDenunciar">Enviar denúncia</button></div></form>');
+    '<div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost btn-block" data-click="closeModal">Voltar</button><button class="btn btn-danger btn-block" id="btnDenunciar">Enviar denúncia</button></div></form>');
 }
-async function enviarDenuncia(e,pedidoId){
+async function enviarDenuncia(pedidoId,e){
   e.preventDefault();const f=new FormData(e.target),botao=$('#btnDenunciar');
   const motivo=f.get('motivo'),texto=String(f.get('texto')||'').trim();
   if(!motivo)return toast('Escolha o que aconteceu.','err');
@@ -54,11 +54,11 @@ function secaoDenunciasAdmin(){
   return '<section class="card" style="margin-top:16px"><h2 class="sub" style="font-size:1.05rem;margin-bottom:12px">Denúncias em análise ('+abertas.length+')</h2>'+
     (abertas.length?abertas.map(d=>'<article class="adm-recurso"><div class="adm-quem"><b>'+esc(d.denunciado.nome||'Conta')+'</b><small>'+esc(d.denunciado.email||'')+situacaoCurta(d.denunciado)+' · '+d.denunciasContraEle+' denúncia(s) no total</small></div>'+
       '<p><span class="tag tag-warn">'+esc(d.motivoTexto)+'</span>'+(d.texto?' '+esc(d.texto):'')+'</p>'+
-      '<small class="muted">Feita por '+esc(d.denunciante.nome||'')+' · '+dataHora(d.criadaEm)+(d.pedidoId?' · <button type="button" class="log-quem" onclick="verPedidoAdmin(\''+esc(d.pedidoId)+'\')">ver pedido</button> · <button type="button" class="log-quem" onclick="verConversaPedido(\''+esc(d.pedidoId)+'\')">ver conversa</button>':'')+'</small>'+
+      '<small class="muted">Feita por '+esc(d.denunciante.nome||'')+' · '+dataHora(d.criadaEm)+(d.pedidoId?' · <button type="button" class="log-quem" data-click="verPedidoAdmin" data-args="'+esc(JSON.stringify([d.pedidoId]))+'">ver pedido</button> · <button type="button" class="log-quem" data-click="verConversaPedido" data-args="'+esc(JSON.stringify([d.pedidoId]))+'">ver conversa</button>':'')+'</small>'+
       '<div class="field" style="margin:12px 0 10px"><label for="dresp-'+esc(d.id)+'">Resposta para quem denunciou (opcional)</label><input class="input" id="dresp-'+esc(d.id)+'" maxlength="500"></div>'+
-      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="decidirDenuncia(\''+esc(d.id)+'\',\'improcedente\',false)">Improcedente</button>'+
-      '<button class="btn btn-ghost btn-sm" onclick="decidirDenuncia(\''+esc(d.id)+'\',\'procedente\',false)">Procedente, sem aviso</button>'+
-      '<button class="btn btn-danger btn-sm" onclick="decidirDenuncia(\''+esc(d.id)+'\',\'procedente\',true)">Procedente e dar aviso</button></div></article>').join(''):'<p class="muted">Nenhuma denúncia esperando decisão.</p>')+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-click="decidirDenuncia" data-args="'+esc(JSON.stringify([d.id,'improcedente',false]))+'">Improcedente</button>'+
+      '<button class="btn btn-ghost btn-sm" data-click="decidirDenuncia" data-args="'+esc(JSON.stringify([d.id,'procedente',false]))+'">Procedente, sem aviso</button>'+
+      '<button class="btn btn-danger btn-sm" data-click="decidirDenuncia" data-args="'+esc(JSON.stringify([d.id,'procedente',true]))+'">Procedente e dar aviso</button></div></article>').join(''):'<p class="muted">Nenhuma denúncia esperando decisão.</p>')+
     (feitas.length?'<h3 class="recursos-ttl">Decididas</h3><ul class="lista-recursos">'+feitas.slice(0,20).map(d=>'<li><span class="tag '+(d.status==='procedente'?'tag-danger':'tag-muted')+'">'+(d.status==='procedente'?'Procedente':'Improcedente')+'</span><p><b>'+esc(d.denunciado.nome||'')+'</b>: '+esc(d.motivoTexto)+'</p><small>'+dataHora(d.decididaEm||d.criadaEm)+'</small></li>').join('')+'</ul>':'')+
   '</section>';
 }
@@ -69,3 +69,5 @@ async function decidirDenuncia(id,decisao,aviso){
     adminDenuncias=null;PAINEL.hoje=null;render();}
   catch(error){toast(erroLegivel(error,'A decisão não foi salva.'),'err');}
 }
+/* Chamada adiada: admin.js carrega depois deste arquivo. */
+acoes({abrirDenuncia,enviarDenuncia,decidirDenuncia,closeModal,verConversaPedido,verPedidoAdmin:(...a)=>verPedidoAdmin(...a)});

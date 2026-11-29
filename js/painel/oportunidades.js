@@ -19,7 +19,7 @@ function linhaDisponibilidade(){
   if(proOnline===null)return '<span class="muted">Conferindo sua disponibilidade...</span>';
   return '<span class="disp-estado'+(proOnline?' on':'')+'"><i aria-hidden="true"></i>'+(proOnline?'Você está online':'Você está offline')+'</span>'+
     '<span class="muted disp-texto">'+(proOnline?'Pedidos novos da sua categoria chegam aqui na hora.':'Nenhum pedido chega enquanto você estiver offline.')+'</span>'+
-    '<button class="switch'+(proOnline?' on':'')+'" role="switch" aria-checked="'+proOnline+'" aria-label="Receber pedidos" onclick="alternarDisponibilidade()"><span></span></button>';
+    '<button class="switch'+(proOnline?' on':'')+'" role="switch" aria-checked="'+proOnline+'" aria-label="Receber pedidos" data-click="alternarDisponibilidade"><span></span></button>';
 }
 async function carregarDisponibilidade(){
   if(DEMO_MODE){proOnline=S.demoOnline!==false;return proOnline;}
@@ -45,7 +45,7 @@ function cartaoOportunidade(pedido,modo){
   const nota=Number(pedido.clienteNota)||0,n=Number(pedido.clienteAvaliacoes)||0;
   const aceitar=modo==='demo'?'aceitarPedidoDemo':'aceitarPedidoPersistido';
   const nova=oportunidadeNova(String(pedido.id));
-  return '<article class="card op-in oportunidade'+(pedido.urgente?' urgente':'')+(nova?' op-nova':'')+'" id="op-'+id+'" onclick="marcarOportunidadeVista(&quot;'+id+'&quot;)">'+
+  return '<article class="card op-in oportunidade'+(pedido.urgente?' urgente':'')+(nova?' op-nova':'')+'" id="op-'+id+'" data-click="marcarOportunidadeVista" data-sempre data-args="'+esc(JSON.stringify([id]))+'">'+
     (pedido.urgente?'<span class="tag-urgente">'+ic('bolt')+' Urgente · para agora</span>':'')+(nova?'<span class="tag-nova">Nova</span>':'')+
     (pedido.recorrente?'<span class="tag-obra tag-rec">'+ic('refresh')+' Recorrente · '+Number(pedido.recorrente.vezes)+' vezes · total '+money(pedido.recorrente.total)+'</span>':'')+
     '<div class="op-corpo"><div class="ico-box">'+ic(servico?servico.ico:'wrench',servico?'ic-svc-'+servico.id:'')+'</div>'+
@@ -57,8 +57,8 @@ function cartaoOportunidade(pedido,modo){
     (pedido.conflito?'<p class="op-conflito" role="note">'+ic('lock')+esc(pedido.conflito)+'</p>':'')+
     fotosOportunidade(pedido)+
     '<div class="op-proposta-slot" id="opp-'+id+'"></div>'+
-    '<div class="op-acoes">'+(pedido.recorrente?'':'<button class="btn btn-ghost btn-sm" onclick="abrirContraproposta(&quot;'+id+'&quot;,null,'+Number(pedido.price||0)+')">Propor outro valor</button>')+
-    '<button id="aceitar-'+id+'" class="btn btn-primary btn-sm"'+(pedido.conflito?' disabled title="Bate com a sua agenda"':'')+' onclick="'+aceitar+'(&quot;'+id+'&quot;)">'+ic('check')+' Aceitar '+(pedido.recorrente?Number(pedido.recorrente.vezes)+' vezes':money(pedido.price))+'</button></div></article>';
+    '<div class="op-acoes">'+(pedido.recorrente?'':'<button class="btn btn-ghost btn-sm" data-click="abrirContraproposta" data-args="'+esc(JSON.stringify([id,null,Number(pedido.price||0)]))+'">Propor outro valor</button>')+
+    '<button id="aceitar-'+id+'" class="btn btn-primary btn-sm"'+(pedido.conflito?' disabled title="Bate com a sua agenda"':'')+' data-click="'+aceitar+'" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+' Aceitar '+(pedido.recorrente?Number(pedido.recorrente.vezes)+' vezes':money(pedido.price))+'</button></div></article>';
 }
 /* Obra: não se aceita direto; o profissional abre a obra e manda orçamento (ou propõe visita técnica). */
 function cartaoObraOportunidade(p){
@@ -71,7 +71,7 @@ function cartaoObraOportunidade(p){
     '<span class="op-cliente">'+fotoPerfil(p.clienteUid,p.clienteNome||'Cliente',28,!!p.clienteTemFoto)+esc(p.clienteNome||'Cliente')+'</span></div>'+
     '<div class="op-valor"><span class="muted">Até</span><b>'+money(p.price)+'</b></div></div>'+
     fotosOportunidade(p)+
-    '<div class="op-acoes"><button class="btn btn-primary btn-sm" onclick="go(\'/app/obra/'+id+'\')">'+ic('file')+' Ver obra e orçar</button></div></article>';
+    '<div class="op-acoes"><button class="btn btn-primary btn-sm" data-click="go" data-args="'+esc(JSON.stringify(['/app/obra/'+id]))+'">'+ic('file')+' Ver obra e orçar</button></div></article>';
 }
 function haQuanto(ts){const m=Math.max(1,Math.round((Date.now()-ts)/6e4));return m<60?m+' min':Math.round(m/60)+' h';}
 /* Erro de carregamento em português: a causa e o que fazer. O detalhe técnico fica só no console. */
@@ -79,11 +79,11 @@ function mensagemErroPedidos(error){
   const status=Number(error&&error.status)||0;
   if(status===401)return {t:'Sua sessão expirou.',d:'Entre de novo para ver os pedidos da sua categoria.',acao:'<a class="btn btn-primary btn-sm" href="#/entrar?next=app/oportunidades">Entrar de novo</a>'};
   if(status===403)return {t:'Sua conta não pode receber pedidos agora.',d:error.message||'Veja a situação da conta em Minha área.',acao:'<a class="btn btn-ghost btn-sm" href="#/app/conta-situacao">Ver situação da conta</a>'};
-  if(!status)return {t:'Sem conexão com o servidor.',d:'Confira sua internet. Se ela estiver funcionando, o servidor da TaskGO pode estar fora do ar.',acao:'<button class="btn btn-ghost btn-sm" onclick="carregarPedidos()">Tentar de novo</button>'};
-  return {t:'O servidor não conseguiu responder agora.',d:'Tente de novo em alguns minutos.',acao:'<button class="btn btn-ghost btn-sm" onclick="carregarPedidos()">Tentar de novo</button>'};
+  if(!status)return {t:'Sem conexão com o servidor.',d:'Confira sua internet. Se ela estiver funcionando, o servidor da TaskGO pode estar fora do ar.',acao:'<button class="btn btn-ghost btn-sm" data-click="carregarPedidos">Tentar de novo</button>'};
+  return {t:'O servidor não conseguiu responder agora.',d:'Tente de novo em alguns minutos.',acao:'<button class="btn btn-ghost btn-sm" data-click="carregarPedidos">Tentar de novo</button>'};
 }
 const vazioOportunidades=()=>{const cat=me().service?svc(me().service).n:'da sua categoria';return '<div class="card emptystate">'+ic('target')+'<b>Nenhum pedido de '+esc(cat)+' agora</b><p style="margin-top:6px">Você só recebe pedidos da sua categoria. Quando um cliente pedir '+esc(cat)+', o pedido aparece aqui na hora.</p></div>';};
-const offlineOportunidades=()=>'<div class="card emptystate">'+ic('moon')+'<b>Você está offline</b><p style="margin-top:6px">Fique online para ver e receber os pedidos da sua categoria.</p><button class="btn btn-primary" style="margin-top:14px" onclick="alternarDisponibilidade()">Ficar online</button></div>';
+const offlineOportunidades=()=>'<div class="card emptystate">'+ic('moon')+'<b>Você está offline</b><p style="margin-top:6px">Fique online para ver e receber os pedidos da sua categoria.</p><button class="btn btn-primary" style="margin-top:14px" data-click="alternarDisponibilidade">Ficar online</button></div>';
 const ordenarUrgentes=lista=>lista.slice().sort((a,b)=>(b.urgente?1:0)-(a.urgente?1:0)||(b.created||0)-(a.created||0));
 
 /* ---------- Modo demonstração: pedidos fictícios, sem chamar o servidor ---------- */
@@ -138,7 +138,7 @@ async function carregarPedidos(){
     if(!$('#mural-pedidos'))return;
     if(!pedidos.length){container.innerHTML=vazioOportunidades();return;}
     container.innerHTML=pedidos.map(p=>cartaoOportunidade(p,'real')).join('')+
-      (resultado.totalPages>1?'<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><button class="btn btn-ghost btn-sm" '+(resultado.first?'disabled':'')+' onclick="paginaOportunidades=Math.max(0,paginaOportunidades-1);carregarPedidos()">Anterior</button><small class="muted">Página '+(resultado.page+1)+' de '+Math.max(1,resultado.totalPages)+'</small><button class="btn btn-ghost btn-sm" '+(resultado.last?'disabled':'')+' onclick="paginaOportunidades++;carregarPedidos()">Próxima</button></div>':'');
+      (resultado.totalPages>1?'<div class="card" style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><button class="btn btn-ghost btn-sm" '+(resultado.first?'disabled':'')+' data-click="oportunidadesPaginaAnterior">Anterior</button><small class="muted">Página '+(resultado.page+1)+' de '+Math.max(1,resultado.totalPages)+'</small><button class="btn btn-ghost btn-sm" '+(resultado.last?'disabled':'')+' data-click="oportunidadesProximaPagina">Próxima</button></div>':'');
     preencherMinhasPropostas(pedidos);
   }catch(error){
     console.error('Erro ao carregar pedidos:',error);
@@ -162,3 +162,7 @@ async function aceitarPedidoPersistido(id){
     await carregarPedidos();
   }
 }
+function oportunidadesPaginaAnterior(){paginaOportunidades=Math.max(0,paginaOportunidades-1);carregarPedidos();}
+function oportunidadesProximaPagina(){paginaOportunidades++;carregarPedidos();}
+/* Chamadas adiadas: propostas.js e contadores.js carregam depois deste arquivo. */
+acoes({alternarDisponibilidade,aceitarPedidoDemo,aceitarPedidoPersistido,go,carregarPedidos,oportunidadesPaginaAnterior,oportunidadesProximaPagina,marcarOportunidadeVista:(...a)=>marcarOportunidadeVista(...a),abrirContraproposta:(...a)=>abrirContraproposta(...a)});

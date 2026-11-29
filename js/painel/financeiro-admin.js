@@ -13,13 +13,13 @@ async function carregarFinanceiro(forcar){
 }
 function painelFinanceiro(){
   if(!FIN.dados&&!FIN.erro){carregarFinanceiro();return '<div class="card" aria-busy="true"><p class="muted">Carregando…</p></div>';}
-  if(FIN.erro)return '<div class="card"><p class="pag-recusa" role="alert">'+esc(FIN.erro)+'</p><button class="btn btn-ghost btn-sm" onclick="FIN.erro=\'\';carregarFinanceiro(true)">Tentar de novo</button></div>';
+  if(FIN.erro)return '<div class="card"><p class="pag-recusa" role="alert">'+esc(FIN.erro)+'</p><button class="btn btn-ghost btn-sm" data-click="finRecarregar">Tentar de novo</button></div>';
   const d=FIN.dados,saldo=d.saldo;
   const numero=(rot,val,nota)=>'<div><span class="t2">'+rot+'</span><b>'+val+'</b>'+(nota?'<small>'+nota+'</small>':'')+'</div>';
   const dados=(d.porDia||[]).map(x=>({dia:x.dia,recebido:Math.round(Number(x.valor)*100)/100}));
   return (d.teste?'<p class="aviso-linha" role="note">Conta Asaas de teste: os valores não são dinheiro de verdade.</p>':'')+
-    ((d.resgatesVerificar||[]).length?'<div class="aviso-linha" role="alert"><p>Resgates sem resposta do Asaas. Confira no painel do Asaas e marque o que aconteceu:</p>'+d.resgatesVerificar.map(x=>'<p>'+esc(x.profissional)+' · '+money(x.valor)+' · '+dataHora(x.em)+' <button type="button" class="btn btn-ghost btn-sm" data-resgate="'+esc(x.id)+'" data-saiu="1" onclick="resolverResgate(this)">Saiu</button> <button type="button" class="btn btn-ghost btn-sm" data-resgate="'+esc(x.id)+'" data-saiu="0" onclick="resolverResgate(this)">Não saiu, devolver</button></p>').join('')+'</div>':'')+
-    ((d.devolucoesConferir||[]).length?'<div class="aviso-linha" role="alert"><p>Devoluções que só a equipe resolve (cobrança do Asaas sem identificador). Devolva pelo painel do Asaas e marque aqui:</p>'+d.devolucoesConferir.map(x=>'<p>'+esc(x.cliente)+' · '+money(x.valor)+' · '+dataHora(x.em)+(x.pedidoId?' · pedido '+esc(x.pedidoId):'')+(x.automatica?' · <small>O Asaas voltou a aceitar esta cobrança e a devolução é automática. Se ela não sair, confira no Asaas; não devolva por fora.</small>':' <button type="button" class="btn btn-ghost btn-sm" data-devolucao="'+esc(x.id)+'" data-cliente="'+esc(x.cliente)+'" data-valor="'+esc(x.valor)+'" onclick="devolucaoFeita(this)">Devolvi no Asaas</button>')+'</p>').join('')+'</div>':'')+
+    ((d.resgatesVerificar||[]).length?'<div class="aviso-linha" role="alert"><p>Resgates sem resposta do Asaas. Confira no painel do Asaas e marque o que aconteceu:</p>'+d.resgatesVerificar.map(x=>'<p>'+esc(x.profissional)+' · '+money(x.valor)+' · '+dataHora(x.em)+' <button type="button" class="btn btn-ghost btn-sm" data-resgate="'+esc(x.id)+'" data-saiu="1" data-click="resolverResgate" data-com="el">Saiu</button> <button type="button" class="btn btn-ghost btn-sm" data-resgate="'+esc(x.id)+'" data-saiu="0" data-click="resolverResgate" data-com="el">Não saiu, devolver</button></p>').join('')+'</div>':'')+
+    ((d.devolucoesConferir||[]).length?'<div class="aviso-linha" role="alert"><p>Devoluções que só a equipe resolve (cobrança do Asaas sem identificador). Devolva pelo painel do Asaas e marque aqui:</p>'+d.devolucoesConferir.map(x=>'<p>'+esc(x.cliente)+' · '+money(x.valor)+' · '+dataHora(x.em)+(x.pedidoId?' · pedido '+esc(x.pedidoId):'')+(x.automatica?' · <small>O Asaas voltou a aceitar esta cobrança e a devolução é automática. Se ela não sair, confira no Asaas; não devolva por fora.</small>':' <button type="button" class="btn btn-ghost btn-sm" data-devolucao="'+esc(x.id)+'" data-cliente="'+esc(x.cliente)+'" data-valor="'+esc(x.valor)+'" data-click="devolucaoFeita" data-com="el">Devolvi no Asaas</button>')+'</p>').join('')+'</div>':'')+
     '<div class="fin-numeros">'+
       numero('Recebido hoje',money(d.hoje))+numero('Recebido neste mês',money(d.mes),money(d.planosMes)+' do Plano Pro')+numero('Assinantes Pro',String(d.assinantesPro||0),'com o mês pago')+
       numero('Livre para transferir',saldo!=null?money(saldo):'—',saldo!=null?money(d.saldoAsaas)+' no Asaas, o resto é dos usuários':(d.saldoErro||'Asaas desligado'))+
@@ -34,14 +34,14 @@ function painelFinanceiro(){
 function secaoTransferencia(d){
   const envios=d.transferencias||[];
   const historico=envios.length?'<ul class="lista-painel fin-envios">'+envios.map(t=>'<li><div><b>'+money(t.valor)+'</b><small class="muted">'+dataHora(t.em)+' · '+esc(t.destino||'')+'</small></div><span class="tag '+(t.status==='DONE'?'tag-ok':t.status==='FAILED'||t.status==='CANCELLED'?'tag-danger':'tag-warn')+'">'+esc({DONE:'Concluída',PENDING:'Em andamento',BANK_PROCESSING:'No banco',FAILED:'Falhou',FALHOU:'Não saiu',CANCELLED:'Cancelada',VERIFICAR:'Sem resposta'}[t.status]||t.status)+'</span>'+
-    (t.status==='VERIFICAR'?' <button type="button" class="btn btn-ghost btn-sm" data-transf="'+esc(t.id)+'" data-saiu="1" onclick="resolverTransferencia(this)">Saiu</button> <button type="button" class="btn btn-ghost btn-sm" data-transf="'+esc(t.id)+'" data-saiu="0" onclick="resolverTransferencia(this)">Não saiu</button>':'')+'</li>').join('')+'</ul>':'';
+    (t.status==='VERIFICAR'?' <button type="button" class="btn btn-ghost btn-sm" data-transf="'+esc(t.id)+'" data-saiu="1" data-click="resolverTransferencia" data-com="el">Saiu</button> <button type="button" class="btn btn-ghost btn-sm" data-transf="'+esc(t.id)+'" data-saiu="0" data-click="resolverTransferencia" data-com="el">Não saiu</button>':'')+'</li>').join('')+'</ul>':'';
   if(!d.asaas)return '<section class="card"><h2 class="sub admin-ttl">Transferir</h2><p class="muted">A transferência fica disponível com o Asaas ligado.</p>'+historico+'</section>';
   const f=FORMATO_CHAVE[FIN.tipo];
   return '<section class="card"><h2 class="sub admin-ttl">Transferir para uma chave Pix</h2>'+
-    '<form class="fin-transferir" onsubmit="pedirTransferencia(event)" novalidate>'+
+    '<form class="fin-transferir" data-submit="pedirTransferencia" data-com="ev" novalidate>'+
     '<div class="field"><label for="finValor">Valor (R$)</label><input class="input" id="finValor" type="number" inputmode="decimal" min="1" step="0.01" max="'+(Number(d.saldo)||0)+'" value="'+(Number(d.saldo)>0?Number(d.saldo).toFixed(2):'')+'" required></div>'+
-    '<div class="field"><label for="finTipo">Tipo de chave</label><select class="select" id="finTipo" onchange="FIN.tipo=this.value;render()">'+Object.entries(TIPOS_CHAVE).map(e=>'<option value="'+e[0]+'"'+(e[0]===FIN.tipo?' selected':'')+'>'+e[1]+'</option>').join('')+'</select></div>'+
-    '<div class="field"><label for="finChave">Chave Pix</label><input class="input" id="finChave" type="'+(f.tipo||'text')+'" inputmode="'+f.modo+'" maxlength="'+f.max+'" placeholder="'+f.ph+'" autocomplete="off" spellcheck="false" oninput="this.value=FORMATO_CHAVE[FIN.tipo].mascara(this.value)"></div>'+
+    '<div class="field"><label for="finTipo">Tipo de chave</label><select class="select" id="finTipo" data-change="finTipoMudar" data-com="valor">'+Object.entries(TIPOS_CHAVE).map(e=>'<option value="'+e[0]+'"'+(e[0]===FIN.tipo?' selected':'')+'>'+e[1]+'</option>').join('')+'</select></div>'+
+    '<div class="field"><label for="finChave">Chave Pix</label><input class="input" id="finChave" type="'+(f.tipo||'text')+'" inputmode="'+f.modo+'" maxlength="'+f.max+'" placeholder="'+f.ph+'" autocomplete="off" spellcheck="false" data-input="finChaveMascara" data-com="el"></div>'+
     '<div class="field"><label for="finDesc">Descrição (opcional)</label><input class="input" id="finDesc" maxlength="80" placeholder="Ex.: retirada de novembro"></div>'+
     '<p id="finErro" class="pag-recusa" role="alert" hidden></p>'+
     '<div><button class="btn btn-primary"'+(FIN.enviando||!(Number(d.saldo)>0)?' disabled':'')+'>'+ic('pix')+(FIN.enviando?'Transferindo…':'Transferir')+'</button></div></form>'+
@@ -53,9 +53,9 @@ function pedirTransferencia(e){
   const falha=!(valor>0)?'Informe o valor.':valor>Number(FIN.dados.saldo)?'O valor passa do saldo disponível ('+money(FIN.dados.saldo)+').':!f.ok(chave)?(chave?f.erro:'Digite a chave Pix.'):'';
   if(falha){erro.textContent=falha;erro.hidden=false;return;}
   erro.hidden=true;
-  openModal('<div class="modal-head"><div><h3>Confirmar transferência</h3><p>O dinheiro sai da conta da TaskGO no Asaas. Não dá para desfazer.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Confirmar transferência</h3><p>O dinheiro sai da conta da TaskGO no Asaas. Não dá para desfazer.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<dl class="resumo-pedido"><div><dt>Valor</dt><dd>'+money(valor)+'</dd></div><div><dt>Para</dt><dd>'+esc(TIPOS_CHAVE[FIN.tipo])+' '+esc(chave)+'</dd></div></dl>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="finOk" onclick="transferirAgora()">'+ic('check')+'Transferir '+money(valor)+'</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="finOk" data-click="transferirAgora">'+ic('check')+'Transferir '+money(valor)+'</button></div>');
 }
 /* Resgate em conferência: depois de olhar no painel do Asaas, a equipe conclui ou devolve o saldo. */
 async function resolverResgate(b){
@@ -94,3 +94,7 @@ async function transferirAgora(){
   }catch(e){closeModal();toast(erroLegivel(e,'Não foi possível transferir.'),'err');}
   finally{FIN.enviando=false;carregarFinanceiro(true);render();}
 }
+function finRecarregar(){FIN.erro='';carregarFinanceiro(true);}
+function finTipoMudar(v){FIN.tipo=v;render();}
+function finChaveMascara(el){el.value=FORMATO_CHAVE[FIN.tipo].mascara(el.value);}
+acoes({finRecarregar,resolverResgate,devolucaoFeita,resolverTransferencia,pedirTransferencia,finTipoMudar,finChaveMascara,closeModal,transferirAgora});

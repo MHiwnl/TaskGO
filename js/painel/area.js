@@ -86,7 +86,7 @@ function pageDash(){
 /* Carteira sem pagamento ligado: os campos de resgate aparecem desativados. */
 let formaResgate='pix';
 function opcaoForma(grupo,valor,atual,rotulo,descricao,icone){
-  return '<label class="forma'+(valor===atual?' sel':'')+'"><input type="radio" name="'+grupo+'" value="'+valor+'"'+(valor===atual?' checked':'')+' onchange="formaResgate=this.value;render()">'+
+  return '<label class="forma'+(valor===atual?' sel':'')+'"><input type="radio" name="'+grupo+'" value="'+valor+'"'+(valor===atual?' checked':'')+' data-change="formaResgateMudar" data-com="valor">'+
     ic(icone)+'<span><b>'+rotulo+'</b><small>'+descricao+'</small></span></label>';
 }
 function campoDesativado(id,rotulo,html){return '<div class="field"><label for="'+id+'">'+rotulo+'</label>'+html.replace('>',' id="'+id+'" disabled>')+'</div>';}
@@ -124,3 +124,5 @@ function carteiraArea(){
   if(!isPro&&pagamentoLigado())return dashCarteira()+'<div class="carteira-extra">'+secaoPendencias()+pagamento+'</div>';
   return dashCarteira()+'<div class="carteira-extra">'+aviso+resgatar+resgate+pagamento+'</div>';
 }
+function formaResgateMudar(v){formaResgate=v;render();}
+acoes({formaResgateMudar});

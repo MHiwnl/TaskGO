@@ -16,20 +16,20 @@ function linhaArea(){
   const a=areaAtend;
   const de=a.medindoDe==='agora'?'de onde você está agora':a.baseLat!=null?'de '+(a.baseTexto?esc(a.baseTexto):'seu ponto de partida'):null;
   return ic('mapPin')+'<span>'+(de?'Pedidos até <b>'+Math.round(a.raioKm)+' km</b> '+de+'.':'<b>Sem ponto de partida.</b> Marque de onde você sai para ver só os pedidos perto.')+'</span>'+
-    '<button type="button" class="btn btn-ghost btn-sm" onclick="ajustarRaio()">'+ic('edit')+'Ajustar área</button>';
+    '<button type="button" class="btn btn-ghost btn-sm" data-click="ajustarRaio">'+ic('edit')+'Ajustar área</button>';
 }
 function ajustarRaio(){
   const a=areaAtend||{raioKm:15};
   areaEdit={raioKm:Math.round(a.raioKm||15),baseLat:a.baseLat,baseLng:a.baseLng,baseTexto:a.baseTexto||''};
-  openModal('<div class="modal-head"><div><h3>Área de atendimento</h3><p>Você vê e recebe aviso só dos pedidos dentro do raio.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Área de atendimento</h3><p>Você vê e recebe aviso só dos pedidos dentro do raio.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="raioArea">Distância máxima: <b id="raioL">'+areaEdit.raioKm+' km</b></label>'+
-    '<input id="raioArea" class="area-raio" type="range" min="1" max="50" step="1" value="'+areaEdit.raioKm+'" oninput="mudarRaioArea(this.value)"></div>'+
-    '<div class="area-ponto"><b>Ponto de partida</b><button type="button" class="btn btn-ghost btn-sm" onclick="pontoAreaPelaPosicao()">'+ic('nav')+'Usar minha localização</button></div>'+
+    '<input id="raioArea" class="area-raio" type="range" min="1" max="50" step="1" value="'+areaEdit.raioKm+'" data-input="mudarRaioArea" data-com="valor"></div>'+
+    '<div class="area-ponto"><b>Ponto de partida</b><button type="button" class="btn btn-ghost btn-sm" data-click="pontoAreaPelaPosicao">'+ic('nav')+'Usar minha localização</button></div>'+
     '<p class="hint" id="areaDica">'+(areaEdit.baseLat!=null?'Toque no mapa para mudar o ponto.':'Toque no mapa onde você costuma sair (casa, oficina).')+'</p>'+
     '<div id="mapaArea" class="area-mapa" role="application" aria-label="Mapa para marcar o ponto de partida"></div>'+
-    '<div class="field"><label for="areaTexto">Nome do ponto (opcional)</label><input class="input" id="areaTexto" maxlength="60" placeholder="Ex.: Casa, Boa Viagem" value="'+esc(areaEdit.baseTexto)+'" oninput="areaEdit.baseTexto=this.value"></div>'+
+    '<div class="field"><label for="areaTexto">Nome do ponto (opcional)</label><input class="input" id="areaTexto" maxlength="60" placeholder="Ex.: Casa, Boa Viagem" value="'+esc(areaEdit.baseTexto)+'" data-input="areaTextoPonto" data-com="valor"></div>'+
     '<p class="hint">Quando você está online com o site aberto, a distância conta de onde você está.</p>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="areaSalvar" onclick="salvarAreaAtendimento()">Salvar área</button></div>',
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Cancelar</button><button class="btn btn-primary" id="areaSalvar" data-click="salvarAreaAtendimento">Salvar área</button></div>',
     {wide:true,onOpen:()=>setTimeout(montarMapaArea,30)});
 }
 function montarMapaArea(){
@@ -79,3 +79,5 @@ function distanciaOportunidade(p){
   const km=Number(p.km);
   return km<1?'a menos de 1 km':'a '+String(km.toFixed(km<10?1:0)).replace('.',',')+' km';
 }
+function areaTextoPonto(v){areaEdit.baseTexto=v;}
+acoes({ajustarRaio,closeModal,mudarRaioArea,pontoAreaPelaPosicao,areaTextoPonto,salvarAreaAtendimento});

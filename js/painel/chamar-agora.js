@@ -10,7 +10,7 @@ let chamando={id:null,dados:null,timer:null,mapa:null,camadaPerto:null,pinoPro:n
 /* Foto de perfil vinda do servidor; sem foto, as iniciais. */
 function fotoPerfil(uid,nome,tamanho,temFoto){
   if(uid&&temFoto!==false)return '<img class="avatar" style="width:'+tamanho+'px;height:'+tamanho+'px" src="'+API_BASE_URL+'/api/fotos/'+encodeURIComponent(uid)+'" alt="Foto de '+esc(nome||'')+'" '+
-    'onerror="this.replaceWith(Object.assign(document.createElement(\'div\'),{className:\'avatar\',style:this.getAttribute(\'style\')+\';font-size:'+Math.max(10,tamanho*.36)+'px\',textContent:'+esc(JSON.stringify(initials(nome||'?')))+'}))">';
+    'data-error="fotoPerfilErro" data-args="'+esc(JSON.stringify([Math.max(10,tamanho*.36),initials(nome||'?')]))+'" data-com="el">';
   return avatar({name:nome||'?'},tamanho);
 }
 
@@ -19,7 +19,7 @@ function telaChamando(id){
   if(chamando.id!==id){pararChamando();chamando={id,dados:null,timer:null,mapa:null,camadaPerto:null,pinoPro:null,relogio:null};}
   const s=svc(o?o.service:(chamando.dados&&chamando.dados.servico));
   return '<section class="chamando" aria-label="Chamando profissionais agora">'+
-    '<div class="chamando-topo"><button type="button" class="btn-voltar" onclick="go(\'/app/pedidos\')">'+ic('arrowLeft')+'<span>Meus pedidos</span></button>'+
+    '<div class="chamando-topo"><button type="button" class="btn-voltar" data-click="go" data-args="'+esc(JSON.stringify(['/app/pedidos']))+'">'+ic('arrowLeft')+'<span>Meus pedidos</span></button>'+
     '<div><h1 class="sub">'+ic(s.ico,'ic-svc-'+s.id)+' '+esc(s.n)+'</h1><p class="muted" id="chamando-linha" aria-live="polite">Preparando a chamada...</p></div></div>'+
     '<div class="chamando-palco"><div id="mapaChamando" class="chamando-mapa" role="application" aria-label="Mapa com você e os profissionais por perto"></div>'+
     '</div>'+
@@ -92,18 +92,18 @@ function pintarFolhaChamando(d){
       '<span class="folha-feitos">'+ic('checkCircle')+' '+pr.servicos+' '+(pr.servicos===1?'serviço feito':'serviços feitos')+' na TaskGO</span></div>'+
       '<div class="folha-eta">'+(pr.minutos?'<b>'+pr.minutos+'</b><span>min até você</span>':'<span>sem posição agora</span>')+(pr.km!=null?'<small>'+String(pr.km).replace('.',',')+' km</small>':'')+'</div></div>'+
       '<p class="muted folha-dica">O endereço e o seu telefone só vão para ele depois que você confirmar. Se não gostar do perfil, recuse: a chamada continua com os outros.</p>'+
-      '<div class="folha-acoes"><button type="button" class="btn btn-ghost" onclick="recusarProfissional(\''+esc(chamando.id)+'\')">Recusar</button>'+
-      '<button type="button" class="btn btn-grad btn-lg" onclick="confirmarProfissional(\''+esc(chamando.id)+'\')">'+ic('check')+' Confirmar '+esc(pr.nome.split(' ')[0])+'</button></div></div>';
+      '<div class="folha-acoes"><button type="button" class="btn btn-ghost" data-click="recusarProfissional" data-args="'+esc(JSON.stringify([chamando.id]))+'">Recusar</button>'+
+      '<button type="button" class="btn btn-grad btn-lg" data-click="confirmarProfissional" data-args="'+esc(JSON.stringify([chamando.id]))+'">'+ic('check')+' Confirmar '+esc(pr.nome.split(' ')[0])+'</button></div></div>';
     return;
   }
   if(chave==='vazio'){
     f.innerHTML='<div class="folha-espera sobe"><p><b>Ninguém online por perto agora.</b> A chamada continua: quem ficar online perto de você recebe na hora.</p>'+
-      '<div class="folha-acoes"><button type="button" class="btn btn-danger" onclick="cancelarChamada(\''+esc(chamando.id)+'\')">Cancelar chamada</button>'+
-      '<button type="button" class="btn btn-ghost" onclick="trocarParaAgendar(\''+esc(chamando.id)+'\')">'+ic('cal')+' Agendar em vez disso</button></div></div>';
+      '<div class="folha-acoes"><button type="button" class="btn btn-danger" data-click="cancelarChamada" data-args="'+esc(JSON.stringify([chamando.id]))+'">Cancelar chamada</button>'+
+      '<button type="button" class="btn btn-ghost" data-click="trocarParaAgendar" data-args="'+esc(JSON.stringify([chamando.id]))+'">'+ic('cal')+' Agendar em vez disso</button></div></div>';
     return;
   }
   f.innerHTML='<div class="folha-espera sobe"><p>Assim que alguém aceitar, a foto, a nota e o tempo até chegar aparecem aqui.</p>'+
-    '<div class="folha-acoes"><button type="button" class="btn btn-danger" onclick="cancelarChamada(\''+esc(chamando.id)+'\')">Cancelar chamada</button></div></div>';
+    '<div class="folha-acoes"><button type="button" class="btn btn-danger" data-click="cancelarChamada" data-args="'+esc(JSON.stringify([chamando.id]))+'">Cancelar chamada</button></div></div>';
 }
 async function confirmarProfissional(id){
   try{await apiJSON('/api/pedidos/contratados/'+encodeURIComponent(id)+'/confirmar-profissional','POST',null,'Não foi possível confirmar.');
@@ -162,8 +162,8 @@ function pintarConvites(){
     '<div class="convite-quem">'+fotoPerfil(c.clienteUid,c.clienteNome,56,c.clienteTemFoto)+'<div><b>'+esc(c.clienteNome||'Cliente')+'</b><span class="muted">'+ic(s.ico,'ic-svc-'+s.id)+' '+esc(s.n)+(c.bairro?' · '+esc(c.bairro):'')+'</span></div>'+
     '<div class="convite-valor"><b>'+money(c.valor)+'</b>'+(c.dinheiro?'<small class="convite-dinheiro">em dinheiro</small>':'')+(c.minutos?'<small>'+String(c.km).replace('.',',')+' km · ~'+c.minutos+' min</small>':'')+'</div></div>'+
     (c.descricao?'<p class="convite-desc">“'+esc(c.descricao)+'”</p>':'')+
-    '<div class="folha-acoes"><button type="button" class="btn btn-ghost" onclick="dispensarConvite(\''+esc(c.id)+'\')">Agora não</button>'+
-    '<button type="button" class="btn btn-grad btn-lg" onclick="aceitarConvite(\''+esc(c.id)+'\')">'+ic('check')+' Aceitar</button></div></div>';
+    '<div class="folha-acoes"><button type="button" class="btn btn-ghost" data-click="dispensarConvite" data-args="'+esc(JSON.stringify([c.id]))+'">Agora não</button>'+
+    '<button type="button" class="btn btn-grad btn-lg" data-click="aceitarConvite" data-args="'+esc(JSON.stringify([c.id]))+'">'+ic('check')+' Aceitar</button></div></div>';
   try{if(navigator.vibrate)navigator.vibrate([180,80,180]);}catch(e){}
   const b=no.querySelector('.btn-grad');if(b)b.focus({preventScroll:true});
 }
@@ -182,3 +182,5 @@ function chamadoEncerrado(id){
   const no=document.getElementById('convites-agora');if(no&&no.dataset.id===id){no.dataset.id='';toast('Outro profissional aceitou esse chamado.');}
   pintarConvites();
 }
+function fotoPerfilErro(fonte,iniciais,img){img.replaceWith(Object.assign(document.createElement('div'),{className:'avatar',style:img.getAttribute('style')+';font-size:'+fonte+'px',textContent:iniciais}));}
+acoes({fotoPerfilErro,go,recusarProfissional,confirmarProfissional,cancelarChamada,trocarParaAgendar,dispensarConvite,aceitarConvite});

@@ -20,11 +20,11 @@ function comprimirFoto(file){
   });
 }
 function abrirFotoGrande(src,alt){
-  openModal('<div class="modal-head"><div><h3>Foto</h3></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Foto</h3></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<img class="foto-grande" src="'+esc(src)+'" alt="'+esc(alt||'Foto do pedido')+'">',{wide:true});
 }
 function miniatura(src,alt,extra){
-  return '<button type="button" class="foto-mini" onclick="abrirFotoGrande(\''+esc(src)+'\',\''+esc(alt||'')+'\')" aria-label="Ver foto ampliada">'+
+  return '<button type="button" class="foto-mini" data-click="abrirFotoGrande" data-args="'+esc(JSON.stringify([src,alt||'']))+'" aria-label="Ver foto ampliada">'+
     '<img src="'+esc(src)+'" alt="'+esc(alt||'Foto do pedido')+'" loading="lazy"></button>'+(extra||'');
 }
 
@@ -38,11 +38,11 @@ function blocoFotosPedido(o){
   const atende=ladoAtende(o),pode=!atende&&!['cancelado','concluido'].includes(o.status);
   if(!pode&&(lista===undefined||!lista.length))return '';
   return '<div class="card fotos-pedido" id="fotosPedido" style="margin-top:20px"><div class="fotos-cab"><h2 class="sub">'+ic('camera')+(atende?'Fotos do cliente':'Fotos')+'</h2>'+
-    (pode&&(lista||[]).length<FOTOS_MAX_PEDIDO?'<label class="btn btn-ghost btn-sm">'+ic('plus')+'Adicionar foto<input type="file" accept="image/*" class="leitor" onchange="enviarFotoPedido(\''+esc(o.id)+'\',this)"></label>':'')+'</div>'+
+    (pode&&(lista||[]).length<FOTOS_MAX_PEDIDO?'<label class="btn btn-ghost btn-sm">'+ic('plus')+'Adicionar foto<input type="file" accept="image/*" class="leitor" data-change="enviarFotoPedido" data-args="'+esc(JSON.stringify([o.id]))+'" data-com="el"></label>':'')+'</div>'+
     (lista===undefined?'<p class="muted">Carregando...</p>':
      !lista.length?'<p class="muted">Envie fotos do problema.</p>':
      '<div class="fotos-grade">'+lista.map(f=>'<div class="foto-item">'+miniatura(urlFotoPedido(f.id),'Foto do pedido')+
-       (f.minha&&pode?'<button type="button" class="foto-apagar" aria-label="Apagar foto" onclick="apagarFotoPedido(\''+esc(o.id)+'\',\''+esc(f.id)+'\')">'+ic('trash')+'</button>':'')+'</div>').join('')+'</div>')+
+       (f.minha&&pode?'<button type="button" class="foto-apagar" aria-label="Apagar foto" data-click="apagarFotoPedido" data-args="'+esc(JSON.stringify([o.id,f.id]))+'">'+ic('trash')+'</button>':'')+'</div>').join('')+'</div>')+
   '</div>';
 }
 async function carregarFotosPedido(id){
@@ -68,8 +68,8 @@ function campoFotosContratar(){
   const l=W.fotos||[];
   return '<div class="field"><span class="rotulo-campo">Fotos do problema (opcional)</span>'+
     '<div class="fotos-grade fotos-contratar">'+l.map((f,i)=>'<div class="foto-item">'+miniatura(f,'Foto '+(i+1))+
-      '<button type="button" class="foto-apagar" aria-label="Tirar foto '+(i+1)+'" onclick="W.fotos.splice('+i+',1);render()">'+ic('x')+'</button></div>').join('')+
-    (l.length<5?'<label class="foto-add">'+ic('camera')+'<span>Adicionar</span><input type="file" accept="image/*" multiple class="leitor" onchange="adicionarFotosContratar(this)"></label>':'')+'</div>'+
+      '<button type="button" class="foto-apagar" aria-label="Tirar foto '+(i+1)+'" data-click="fotosRemoverContratar" data-args="'+esc(JSON.stringify([i]))+'">'+ic('x')+'</button></div>').join('')+
+    (l.length<5?'<label class="foto-add">'+ic('camera')+'<span>Adicionar</span><input type="file" accept="image/*" multiple class="leitor" data-change="adicionarFotosContratar" data-com="el"></label>':'')+'</div>'+
     '<div class="hint">Até 5 fotos. Os profissionais da categoria veem antes de aceitar.</div></div>';
 }
 async function adicionarFotosContratar(input){
@@ -104,3 +104,5 @@ async function enviarFotoConversa(input){
 }
 /* Ao abrir um pedido, busca as fotos de novo (a outra pessoa pode ter enviado); a lista antiga fica na tela até chegar a nova. */
 if(typeof window.addEventListener==='function')window.addEventListener('hashchange',()=>{const m=location.hash.match(/\/app\/pedido\/([^/?#]+)/);if(m&&me())carregarFotosPedido(decodeURIComponent(m[1]));});
+function fotosRemoverContratar(i){W.fotos.splice(i,1);render();}
+acoes({closeModal,abrirFotoGrande,enviarFotoPedido,apagarFotoPedido,fotosRemoverContratar,adicionarFotosContratar});

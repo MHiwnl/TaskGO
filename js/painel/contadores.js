@@ -61,8 +61,9 @@ async function carregarMelhoresOportunidades(){
   const top=lista.slice().sort((a,b)=>(b.urgente?1:0)-(a.urgente?1:0)||(Number(b.price)||0)-(Number(a.price)||0)||(Number(b.clienteNota)||0)-(Number(a.clienteNota)||0)||(b.created||0)-(a.created||0)).slice(0,3);
   if(!top.length){alvo.innerHTML='<div class="inicio-vazio">'+ic('target')+'<p><b>Nenhum pedido aberto na sua categoria.</b> Quando aparecer, os melhores ficam aqui.</p></div>';return;}
   alvo.innerHTML='<ul class="melhores-op">'+top.map(o=>{const s=SERVICES.find(x=>x.id===o.service);
-    return '<li><a href="#/app/oportunidades" onclick="marcarOportunidadeVista(\''+esc(o.id)+'\')">'+
+    return '<li><a href="#/app/oportunidades" data-click="marcarOportunidadeVista" data-args="'+esc(JSON.stringify([o.id]))+'">'+
       '<span class="mo-info"><b>'+esc(s?s.n:o.service)+(o.urgente?' <span class="tag-urgente">Urgente</span>':'')+(oportunidadeNova(o.id)?' <span class="tag-nova">Nova</span>':'')+'</b>'+
       '<small>'+(o.bairro?esc(o.bairro)+' · ':'')+esc(o.clienteNome||'Cliente')+(o.clienteAvaliacoes?' · '+Number(o.clienteNota).toFixed(1).replace('.',',')+' estrelas':' · cliente novo')+'</small></span>'+
       '<span class="mo-valor">'+money(o.price)+'</span>'+ic('arrow')+'</a></li>';}).join('')+'</ul>';
 }
+acoes({marcarOportunidadeVista});

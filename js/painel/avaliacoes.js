@@ -40,7 +40,7 @@ function dashAvaliacoes(){
     '<p class="muted">'+(isPro?'Conte como foi atender estes clientes.':'Conte como foi o serviço destes profissionais.')+'</p><ul class="aval-lista">'+
     pendentes.map(o=>{const outro=counterpart(o);return '<li class="aval-item">'+avatar(outro,40)+
       '<div class="aval-corpo"><b>'+esc(outro.name)+'</b><span class="muted aval-meta">'+esc(svc(o.service).n)+' · concluído '+quandoAvaliacao(o)+'</span></div>'+
-      '<button class="btn btn-primary btn-sm" onclick="abrirAvaliacao(\''+o.id+'\')">Avaliar</button></li>';}).join('')+'</ul></section>':'';
+      '<button class="btn btn-primary btn-sm" data-click="abrirAvaliacao" data-args="'+esc(JSON.stringify([o.id]))+'">Avaliar</button></li>';}).join('')+'</ul></section>':'';
 
   return dashHead('Avaliações',isPro?'O que os clientes dizem sobre o seu trabalho e o que você disse deles.':'O que você disse dos profissionais e o que eles disseram de você.')+
   blocoPendentes+
@@ -55,3 +55,4 @@ function dashAvaliacoes(){
     '<div class="card emptystate">'+ic('edit')+'<b>Você ainda não avaliou ninguém</b><p>Depois de um serviço concluído, a avaliação fica disponível aqui.</p></div>')+'</section>'+
   '</div></div>';
 }
+acoes({abrirAvaliacao});

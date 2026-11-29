@@ -64,7 +64,7 @@ function faixaArea(u){
       ['verificacoes','verificação esperando','verificações esperando','verificacoes'],['pagamentos','problema de pagamento','problemas de pagamento','pagamentos'],
       ['emergencias','emergência aberta','emergências abertas',null]].filter(x=>p[x[0]]!=null);
     return '<section class="azul area-faixa area-faixa-curta faixa-adm" aria-label="Agora no site"><div class="wrap area-faixa-in"><ul class="faixa-adm-lista">'+
-      itens.map(x=>'<li>'+(p[x[0]]&&x[3]?'<a class="faixa-adm-item pede" href="#/app/admin/filas" onclick="PAINEL.fila=\''+x[3]+'\'">'+n(p[x[0]],x[1],x[2])+ic('arrow')+'</a>':'<span class="faixa-adm-item">'+n(p[x[0]]||0,x[1],x[2])+'</span>')+'</li>').join('')+'</ul></div></section>';
+      itens.map(x=>'<li>'+(p[x[0]]&&x[3]?'<a class="faixa-adm-item pede" href="#/app/admin/filas" data-click="painelFila" data-args="'+esc(JSON.stringify([x[3]]))+'">'+n(p[x[0]],x[1],x[2])+ic('arrow')+'</a>':'<span class="faixa-adm-item">'+n(p[x[0]]||0,x[1],x[2])+'</span>')+'</li>').join('')+'</ul></div></section>';
   }
   const r=resumoConta(u),nome=esc(String(u.name||'').split(' ')[0]||'você');
   const registro=[
@@ -143,3 +143,5 @@ function dashInicio(){
     '<div class="inicio-col">'+espera+blocoAjudaRapida()+conta+'</div>'+
   '</div>';
 }
+function painelFila(f){PAINEL.fila=f;}
+acoes({painelFila});

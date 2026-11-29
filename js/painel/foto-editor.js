@@ -8,18 +8,18 @@ function abrirEditorFoto(fonte){
   img.onload=()=>{
     const base=Math.max(FOTO_TAM/img.naturalWidth,FOTO_TAM/img.naturalHeight);
     fotoEd={img,base,zoom:1,x:0,y:0};
-    openModal('<div class="modal-head"><div><h3>Ajustar foto</h3><p>Arraste para posicionar. Use o controle para aproximar ou afastar.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+    openModal('<div class="modal-head"><div><h3>Ajustar foto</h3><p>Arraste para posicionar. Use o controle para aproximar ou afastar.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
       '<div class="foto-palco" id="fotoPalco" tabindex="0" role="application" aria-roledescription="editor de foto" aria-label="Posição da foto. Use as setas para mover e as teclas mais e menos para aproximar ou afastar." aria-describedby="fotoEstado">'+
         '<img id="fotoImg" src="'+img.src+'" alt="" draggable="false">'+
         '<span class="foto-mascara" aria-hidden="true"></span></div>'+
       '<div class="foto-zoom">'+
-        '<button type="button" class="icon-btn" aria-label="Afastar" onclick="zoomFoto(-.25)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>'+
+        '<button type="button" class="icon-btn" aria-label="Afastar" data-click="zoomFoto" data-args="[-0.25]"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>'+
         '<label class="leitor" for="fotoZoom">Aproximação</label>'+
-        '<input type="range" class="sim-range" id="fotoZoom" min="1" max="'+FOTO_ZOOM_MAX+'" step="0.01" value="1" oninput="definirZoomFoto(+this.value)">'+
-        '<button type="button" class="icon-btn" aria-label="Aproximar" onclick="zoomFoto(.25)">'+ic('plus')+'</button></div>'+
+        '<input type="range" class="sim-range" id="fotoZoom" min="1" max="'+FOTO_ZOOM_MAX+'" step="0.01" value="1" data-input="fotoZoomRange" data-com="valor">'+
+        '<button type="button" class="icon-btn" aria-label="Aproximar" data-click="zoomFoto" data-args="[0.25]">'+ic('plus')+'</button></div>'+
       '<p class="leitor" id="fotoEstado" aria-live="polite"></p>'+
-      '<div class="foto-acoes"><button type="button" class="btn btn-ghost" onclick="centralizarFoto()">Centralizar</button>'+
-      '<button type="button" class="btn btn-primary" id="fotoSalvar" onclick="salvarFotoEditada()">Salvar foto</button></div>',
+      '<div class="foto-acoes"><button type="button" class="btn btn-ghost" data-click="centralizarFoto">Centralizar</button>'+
+      '<button type="button" class="btn btn-primary" id="fotoSalvar" data-click="salvarFotoEditada">Salvar foto</button></div>',
       {className:'modal-foto',onOpen:ligarEditorFoto});
   };
   img.onerror=()=>toast('Não foi possível abrir esta imagem. Tente outro arquivo.','err');
@@ -76,3 +76,5 @@ async function salvarFotoEditada(){
   try{await saveUser({photo:c.toDataURL('image/jpeg',.85)});closeModal();fotoEd=null;toast('Foto de perfil atualizada!','ok');render();}
   catch(erro){toast(erro.message||'Não foi possível salvar a foto.','err');if(botao){botao.disabled=false;botao.textContent='Salvar foto';}}
 }
+function fotoZoomRange(v){definirZoomFoto(+v);}
+acoes({closeModal,zoomFoto,fotoZoomRange,centralizarFoto,salvarFotoEditada});

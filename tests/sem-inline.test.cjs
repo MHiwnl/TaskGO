@@ -7,7 +7,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');const path=require('node:path');
 const RAIZ=path.join(__dirname,'..');
 const TODOS=false;
-const MIGRADOS=['js/core/acessibilidade.js','js/core/acoes.js','js/app/render.js','js/core/confirmar.js','js/core/face-verification.js','js/core/state.js','js/core/utils.js','js/core/layout.js','js/core/payments-safety.js','js/core/seletor-servico.js','js/pages/acessibilidade.js','js/pages/contato.js','js/pages/celular.js','js/pages/contratar.js','js/pages/entrar.js','js/pages/entrar-google.js','js/pages/faq.js','js/pages/home.js','js/pages/profissionais.js','js/pages/time.js'];
+const MIGRADOS=['js/core/acessibilidade.js','js/core/acoes.js','js/app/render.js','js/core/confirmar.js','js/core/face-verification.js','js/core/state.js','js/core/utils.js','js/core/layout.js','js/core/payments-safety.js','js/core/seletor-servico.js','js/pages/acessibilidade.js','js/pages/contato.js','js/pages/celular.js','js/pages/contratar.js','js/pages/entrar.js','js/pages/entrar-google.js','js/pages/faq.js','js/pages/home.js','js/pages/profissionais.js','js/pages/time.js','js/painel/agenda.js','js/painel/ajuda-rapida.js','js/painel/area-atendimento.js','js/painel/area.js','js/painel/avaliacoes.js','js/painel/avisos-conta.js','js/painel/avisos.js','js/painel/carteira-direta.js','js/painel/carteira.js','js/painel/categorias-pro.js','js/painel/chamar-agora.js','js/painel/contadores.js','js/painel/denuncias.js','js/painel/equipe.js','js/painel/financeiro-admin.js','js/painel/foto-editor.js','js/painel/fotos.js','js/painel/inicio.js','js/painel/mensagens.js','js/painel/moderacao.js','js/painel/notificacoes.js','js/painel/oportunidades.js','js/painel/pedidos.js','js/painel/rastreio.js','js/painel/suporte.js','js/painel/visao-geral.js'];
 
 function arquivosJs(dir){return fs.readdirSync(path.join(RAIZ,dir),{withFileTypes:true}).flatMap(d=>d.isDirectory()?arquivosJs(dir+'/'+d.name):d.name.endsWith('.js')?[dir+'/'+d.name]:[]);}
 const lista=()=>TODOS?[...arquivosJs('js'),'index.html']:MIGRADOS;
@@ -17,7 +17,7 @@ test('arquivos migrados sem on*= nem javascript:',()=>{
   const achados=[];
   for(const f of lista()){
     ler(f).split('\n').forEach((l,i)=>{
-      if(/\son[a-z]+\s*=\s*["'\\]/.test(l)||/javascript:/i.test(l))achados.push(f+':'+(i+1)+' '+l.trim().slice(0,90));
+      if(/(^|[^\w.$-])on[a-z]+\s*=\s*\\?["']/.test(l)||/javascript:/i.test(l))achados.push(f+':'+(i+1)+' '+l.trim().slice(0,90));
     });
   }
   assert.deepEqual(achados,[]);
