@@ -1,5 +1,20 @@
 /* Leaflet: um mapa removido no meio da animação de zoom não pode terminar a animação (erro conhecido da biblioteca). */
-if(window.L&&L.Map&&!L.Map.prototype._taskgoSeguro){const fimZoom=L.Map.prototype._onZoomTransitionEnd;L.Map.prototype._onZoomTransitionEnd=function(){if(!this._mapPane)return;return fimZoom.apply(this,arguments);};const ajustar=L.Map.prototype.invalidateSize;L.Map.prototype.invalidateSize=function(){if(!this._mapPane)return this;return ajustar.apply(this,arguments);};L.Map.prototype._taskgoSeguro=true;}
+function protegerLeaflet(){if(!window.L||!L.Map||L.Map.prototype._taskgoSeguro)return;const fimZoom=L.Map.prototype._onZoomTransitionEnd;L.Map.prototype._onZoomTransitionEnd=function(){if(!this._mapPane)return;return fimZoom.apply(this,arguments);};const ajustar=L.Map.prototype.invalidateSize;L.Map.prototype.invalidateSize=function(){if(!this._mapPane)return this;return ajustar.apply(this,arguments);};L.Map.prototype._taskgoSeguro=true;}
+/* Leaflet só baixa quando uma tela com mapa aparece (rastreio, pedir serviço): a página inicial fica mais leve. */
+let leafletPromessa=null;
+function carregarLeaflet(){
+  if(window.L)return Promise.resolve();
+  if(!leafletPromessa)leafletPromessa=new Promise((ok,falha)=>{
+    const base='https://unpkg.com/leaflet@1.9.4/dist/leaflet';
+    const css=document.createElement('link');css.rel='stylesheet';css.href=base+'.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='';
+    const js=document.createElement('script');js.src=base+'.js';js.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';js.crossOrigin='';
+    /* O mapa mede o contêiner ao iniciar: espera o CSS também. */
+    const pronto=f=>new Promise((r,x)=>{f.onload=r;f.onerror=x;});
+    Promise.all([pronto(css),pronto(js)]).then(()=>{protegerLeaflet();ok();},()=>{leafletPromessa=null;css.remove();js.remove();falha(new Error('Mapa indisponível'));});
+    document.head.appendChild(css);document.head.appendChild(js);
+  });
+  return leafletPromessa;
+}
 /* ---------- UTIL ---------- */
 const $=(s,r)=>(r||document).querySelector(s);
 const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));

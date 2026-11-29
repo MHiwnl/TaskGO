@@ -1,4 +1,4 @@
-# Coloca o TaskGO no ar pela internet, a partir deste computador (Cloudflare Tunnel).
+﻿# Coloca o TaskGO no ar pela internet, a partir deste computador (Cloudflare Tunnel).
 # Uso, na raiz do projeto:  .\scripts\iniciar-producao.ps1          (sobe ou atualiza)
 #                           .\scripts\iniciar-producao.ps1 -Parar   (tira do ar)
 # Se o PowerShell bloquear scripts:  powershell -ExecutionPolicy Bypass -File .\scripts\iniciar-producao.ps1
@@ -25,7 +25,7 @@ $token = (Get-Content .env.producao | Where-Object { $_ -match '^CLOUDFLARE_TUNN
 if (-not $token) { throw 'Cole o token do túnel do Cloudflare em CLOUDFLARE_TUNNEL_TOKEN= no .env.producao (veja docs/PUBLICAR.md).' }
 
 # Versão nova nos endereços do site (?v=): o navegador baixa os arquivos novos em vez de usar a cópia guardada.
-$versao = Get-Date -Format 'yyyyMMddHHmm'
+$versao = Get-Date -Format 'yyyyMMddHHmmss'
 $html = [IO.File]::ReadAllText((Join-Path $raiz 'index.html'))
 $html = [regex]::Replace($html, '((?:src|href)="(?:js|css)/[^"?]+\.(?:js|css))(?:\?v=\d+)?"', ('$1?v=' + $versao + '"'))
 [IO.File]::WriteAllText((Join-Path $raiz 'index.html'), $html, (New-Object System.Text.UTF8Encoding($false)))

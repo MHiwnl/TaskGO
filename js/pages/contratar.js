@@ -379,7 +379,8 @@ function dicaMapa(){
 function pintarDicaMapa(){const d=document.getElementById('mapaDica');if(d)d.textContent=dicaMapa();}
 let mapaContratar=null,marcarPontoContratar=null,geoTimer=null,geoBusca=0;
 function ligarMapaContratar(){
-  const no=document.getElementById('mapaContratar');if(!no||!window.L)return;
+  const no=document.getElementById('mapaContratar');if(!no)return;
+  if(!window.L){carregarLeaflet().then(ligarMapaContratar).catch(()=>{no.textContent='Mapa indisponível agora. Digite o endereço no campo acima.';});return;}
   /* O mesmo mapa continua na tela (atualização sem piscar): não refaz. */
   if(mapaContratar&&mapaContratar.getContainer()===no&&no.isConnected){mapaContratar.invalidateSize();return;}
   if(mapaContratar){mapaContratar.remove();mapaContratar=null;}

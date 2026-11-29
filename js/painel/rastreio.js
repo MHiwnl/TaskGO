@@ -52,7 +52,8 @@ function pintarPainelRastreio(){
 
 /* Liga (ou religa, depois de um render) o mapa do pedido aberto. */
 function ligarRastreio(o){
-  const no=$('#mapa-rastreio');if(!no||!window.L)return;
+  const no=$('#mapa-rastreio');if(!no)return;
+  if(!window.L){carregarLeaflet().then(()=>{if(no.isConnected)ligarRastreio(o);}).catch(()=>{});return;}
   const isPro=ladoAtende(o);
   if(rastreio&&rastreio.id!==o.id)pararRastreio();
   if(!rastreio)rastreio={id:o.id,isPro,pro:null,info:null,seguir:true,rotaDe:null,rotaEm:0,timer:null,watch:null,enviadoEm:0,compartilhando:false,relogio:null};

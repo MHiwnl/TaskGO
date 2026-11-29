@@ -5,7 +5,7 @@ function pageAcessibilidade(){
     ['Leitor de tela','Verificamos automaticamente (axe-core) as telas públicas, de entrada, de cliente e de profissional. Trocas de página anunciam o título, e, nos formulários de entrada, cadastro, pedido, pagamento, configurações e verificação, o erro fica ligado ao campo. Não testamos com leitores de tela reais.'],
     ['Tamanho e zoom','Verificamos o layout em 320 px, 390 px e 640 px (equivale a 200% de zoom numa tela de 1280 px), sem rolagem lateral nas telas testadas. O painel aumenta o texto até 150%.'],
     ['Movimento','As animações respeitam a preferência de reduzir movimento do sistema, e o painel também as desliga.'],
-    ['Libras','O botão do VLibras, do governo federal, traduz trechos da página para Libras com um avatar. O texto traduzido é enviado ao serviço do governo (ver a Política de Privacidade).']
+    ['Libras','Ligue "Libras (VLibras)" no painel Acessibilidade: o VLibras, do governo federal, abre e traduz trechos da página para Libras com um avatar. O texto traduzido é enviado ao serviço do governo (ver a Política de Privacidade).']
   ];
   return folha('acessibilidade',duo('acessibilidade','para todos',1)+
     '<p class="corpo">Buscamos atender à WCAG 2.1 nível AA, a referência do eMAG e da Lei Brasileira de Inclusão (Lei 13.146/2015, art. 63). Esta página diz o que verificamos e o que ainda falta.</p>','cabeca')+

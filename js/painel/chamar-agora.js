@@ -28,7 +28,8 @@ function telaChamando(id){
 }
 
 function ligarChamando(){
-  const no=document.getElementById('mapaChamando');if(!no||!window.L)return;
+  const no=document.getElementById('mapaChamando');if(!no)return;
+  if(!window.L){carregarLeaflet().then(()=>{if(no.isConnected)ligarChamando();}).catch(()=>{});return;}
   if(chamando.mapa&&chamando.mapa.getContainer()===no&&no.isConnected)return;
   if(chamando.mapa){chamando.mapa.remove();chamando.mapa=null;}
   const o=S.orders.find(x=>String(x.id)===String(chamando.id))||{};

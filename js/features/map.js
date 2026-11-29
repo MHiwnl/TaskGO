@@ -145,7 +145,7 @@ function initTrackingMap(orderId,progress){
   if(!DEMO_MODE)return;
   const container=document.getElementById('mapa-rastreio');
   if(!container)return;
-  if(!window.L){container.innerHTML=mapSVG('live',orderId);return;}
+  if(!window.L){container.innerHTML=mapSVG('live',orderId);carregarLeaflet().then(()=>{if(container.isConnected)initTrackingMap(orderId,progress);}).catch(()=>{});return;}
   if(window.trackingLeafletMap){window.trackingLeafletMap.remove();window.trackingLeafletMap=null;}
   window.trackingRouteMarker=null;window.trackingDoneLine=null;window.trackingRemainingLine=null;
   window.trackingRoutePoints=[

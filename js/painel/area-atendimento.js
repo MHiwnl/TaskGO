@@ -33,7 +33,8 @@ function ajustarRaio(){
     {wide:true,onOpen:()=>setTimeout(montarMapaArea,30)});
 }
 function montarMapaArea(){
-  const no=$('#mapaArea');if(!no||!window.L)return;
+  const no=$('#mapaArea');if(!no)return;
+  if(!window.L){carregarLeaflet().then(()=>{if(no.isConnected)montarMapaArea();}).catch(()=>{});return;}
   if(areaMapa){areaMapa.remove();areaMapa=null;areaCirculo=null;areaPino=null;}
   const centro=areaEdit.baseLat!=null?[areaEdit.baseLat,areaEdit.baseLng]:[-8.0476,-34.8770];
   areaMapa=L.map(no,{scrollWheelZoom:true}).setView(centro,11);
