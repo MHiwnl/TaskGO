@@ -35,22 +35,23 @@ function taxaPct(o){const p=Number(o&&o.price)||0;if(o&&o.service==='ajuda')retu
   const pro=o&&o.modo!=='obra'&&(o.proPlanoPro||(me()&&me().role==='profissional'&&typeof souPro==='function'&&souPro()));
   if(pro&&p<3000)return 10;
   return p>=10000?6:p>=5000?8:p>=3000?10:p>=1000?12:15;}
-function campoParcelas(valor,atual,onchange,id){
+function campoParcelas(valor,atual,acao,id){
   const n=maxParcelas(valor);if(n<2)return '';
   const juros=Number(PG.config&&PG.config.jurosMes)||0.0249;
-  return '<div class="field pag-parcelas"><label for="'+id+'">Parcelas</label><select class="select" id="'+id+'" onchange="'+onchange+'">'+
+  return '<div class="field pag-parcelas"><label for="'+id+'">Parcelas</label><select class="select" id="'+id+'" data-change="'+acao+'">'+
     Array.from({length:n},(_,i)=>{const k=i+1,t=totalComJuros(valor,k);return '<option value="'+k+'"'+(Number(atual)===k?' selected':'')+'>'+k+'x de '+money(t/k)+(k<=6?(i?' sem juros':' à vista'):' · total '+money(t)+' (juros de '+String(Math.round(juros*1000)/10).replace('.',',')+'% ao mês)')+'</option>';}).join('')+'</select></div>';
 }
-function opcaoPag(nome,valor,atual,rotulo,descricao,icone,onchange,extra){
-  return '<label class="forma'+(valor===atual?' sel':'')+(extra||'')+'"><input type="radio" name="'+nome+'" value="'+esc(valor)+'"'+(valor===atual?' checked':'')+' onchange="'+onchange+'">'+
+/* acao: nome registrado com acoes({...}); recebe o input (this) quando a opção muda. */
+function opcaoPag(nome,valor,atual,rotulo,descricao,icone,acao,extra){
+  return '<label class="forma'+(valor===atual?' sel':'')+(extra||'')+'"><input type="radio" name="'+nome+'" value="'+esc(valor)+'"'+(valor===atual?' checked':'')+' data-change="'+acao+'">'+
     ic(icone)+'<span><b>'+rotulo+'</b><small>'+descricao+'</small></span></label>';
 }
 function validadeCartao(c){return String(c.mes).padStart(2,'0')+'/'+String(c.ano).slice(-2);}
 /* Cartão salvo pelo Asaas não informa validade (guardada como 12/2099). */
 function textoCartao(c){return c.ano>=2099?'Crédito · salvo no Asaas':c.vencido?'Vencido em '+validadeCartao(c):'Crédito · vence '+validadeCartao(c);}
-function opcoesCartoes(nome,atual,onchange){
+function opcoesCartoes(nome,atual,acao){
   return (PG.cartoes||[]).map(c=>opcaoPag(nome,'cartao:'+c.id,atual,esc(c.bandeira)+' •••• '+esc(c.final4),
-    textoCartao(c)+(c.padrao&&!c.vencido?' · principal':''),'card',onchange,c.vencido?' forma-off':'')).join('');
+    textoCartao(c)+(c.padrao&&!c.vencido?' · principal':''),'card',acao,c.vencido?' forma-off':'')).join('');
 }
 
 /* ---------- Escolha no Contratar ---------- */
@@ -61,9 +62,9 @@ function escolhaPagamento(valor){
   if(modeloDireto()){
     if(!W.pag||!['pix_direto','cartao_maquininha','dinheiro'].includes(W.pag.metodo)||W.pag.metodo==='dinheiro'&&Number(valor)>=1000)W.pag={metodo:'pix_direto'};
     return '<section class="pag-escolha"><h3>Como você vai pagar</h3><div class="formas" role="radiogroup" aria-label="Forma de pagamento">'+
-      opcaoPag('wPag','pix_direto',W.pag.metodo,'Pix para o profissional','QR com o valor, depois do serviço','pix','escolherPagContratar(this.value)')+
-      opcaoPag('wPag','cartao_maquininha',W.pag.metodo,'Cartão na maquininha','Crédito ou débito, na maquininha de quem atender','card','escolherPagContratar(this.value)')+
-      (Number(valor)<1000?opcaoPag('wPag','dinheiro',W.pag.metodo,'Dinheiro no local','Em espécie, a quem atender, no fim do serviço','money','escolherPagContratar(this.value)'):'')+
+      opcaoPag('wPag','pix_direto',W.pag.metodo,'Pix para o profissional','QR com o valor, depois do serviço','pix','escolherPagContratarOpcao')+
+      opcaoPag('wPag','cartao_maquininha',W.pag.metodo,'Cartão na maquininha','Crédito ou débito, na maquininha de quem atender','card','escolherPagContratarOpcao')+
+      (Number(valor)<1000?opcaoPag('wPag','dinheiro',W.pag.metodo,'Dinheiro no local','Em espécie, a quem atender, no fim do serviço','money','escolherPagContratarOpcao'):'')+
       '</div><p class="hint">Nada é cobrado agora. Você paga direto a quem atender, só depois que o serviço terminar.</p></section>';
   }
   if(PG.saldo==null&&!PG.carregando)carregarPagamentos(true);
@@ -75,14 +76,14 @@ function escolhaPagamento(valor){
   const atual=['pix','cartao_novo','carteira','dinheiro'].includes(W.pag.metodo)?W.pag.metodo:'cartao:'+W.pag.cartaoId;
   return '<section class="pag-escolha"><h3>Como você vai pagar</h3>'+faixaTeste()+
     '<div class="formas" role="radiogroup" aria-label="Forma de pagamento">'+
-      opcoesCartoes('wPag',atual,'escolherPagContratar(this.value)')+
-      (cartaoNaPagina()?opcaoPag('wPag','cartao_novo',atual,(cs.length?'Outro cartão de crédito':'Cartão de crédito'),'Você digita o cartão na página segura do Asaas','card','escolherPagContratar(this.value)'):'')+
-      opcaoPag('wPag','pix',atual,'Pix','Você paga pelo app do banco e o pedido sai na hora','pix','escolherPagContratar(this.value)')+
-      (cabeNaCarteira?opcaoPag('wPag','carteira',atual,'Carteira TaskGO','Saldo de '+money(saldo),'wallet','escolherPagContratar(this.value)'):'')+
-      (Number(valor)<1000?opcaoPag('wPag','dinheiro',atual,'Dinheiro no local','Você paga a quem atender, em espécie, no fim do serviço','money','escolherPagContratar(this.value)'):'')+
+      opcoesCartoes('wPag',atual,'escolherPagContratarOpcao')+
+      (cartaoNaPagina()?opcaoPag('wPag','cartao_novo',atual,(cs.length?'Outro cartão de crédito':'Cartão de crédito'),'Você digita o cartão na página segura do Asaas','card','escolherPagContratarOpcao'):'')+
+      opcaoPag('wPag','pix',atual,'Pix','Você paga pelo app do banco e o pedido sai na hora','pix','escolherPagContratarOpcao')+
+      (cabeNaCarteira?opcaoPag('wPag','carteira',atual,'Carteira TaskGO','Saldo de '+money(saldo),'wallet','escolherPagContratarOpcao'):'')+
+      (Number(valor)<1000?opcaoPag('wPag','dinheiro',atual,'Dinheiro no local','Você paga a quem atender, em espécie, no fim do serviço','money','escolherPagContratarOpcao'):'')+
     '</div>'+
-    (cartaoNaPagina()?'':'<button type="button" class="btn btn-ghost btn-sm pag-novo" onclick="novoCartao(c=>{W.pag={metodo:\'cartao\',cartaoId:c.id,parcelas:1};render();})">'+ic('plus')+'Adicionar cartão</button>')+
-    (W.pag.metodo==='cartao'?campoParcelas(valor,W.pag.parcelas,'W.pag.parcelas=Number(this.value)','wParcelas'):'')+
+    (cartaoNaPagina()?'':'<button type="button" class="btn btn-ghost btn-sm pag-novo" data-click="novoCartaoParaPedido">'+ic('plus')+'Adicionar cartão</button>')+
+    (W.pag.metodo==='cartao'?campoParcelas(valor,W.pag.parcelas,'wParcelasEscolher','wParcelas'):'')+
     '<p class="hint">'+(W.pag.metodo==='dinheiro'?'O pedido sai sem pagar agora. Tenha o valor em dinheiro no fim do serviço; você pode trocar a forma de pagamento uma vez durante o atendimento.':(W.pag.metodo==='cartao'?'Cobramos no cartão ao enviar.':W.pag.metodo==='carteira'?'Sai do saldo da sua carteira ao enviar.':W.pag.metodo==='cartao_novo'?'Ao enviar, abrimos a página segura do Asaas para você digitar o cartão.':'Ao enviar, aparecem o QR e o código Pix.')+' O valor fica com a TaskGO até o serviço terminar; se o pedido for cancelado, ele volta para você.')+'</p></section>';
 }
 function escolherPagContratar(v){W.pag=['pix','cartao_novo','carteira','dinheiro','pix_direto','cartao_maquininha'].includes(v)?{metodo:v}:{metodo:'cartao',cartaoId:v.slice(7),parcelas:1};render();}
@@ -131,17 +132,17 @@ function telaPagar(id){
   if(PAGAR.id!==id){pararPagar();PAGAR={id,resumo:null,erro:'',aba:null,escolha:null,parcelas:1,enviando:false,timer:null,fim:null,pago:false};carregarPagar();}
   if(!PG.config||PG.cartoes===null)carregarPagamentos();
   const o=S.orders.find(x=>x.id===id),s=svc(o?.service||'');
-  const voltar='<button type="button" class="btn-voltar" onclick="go(\'/app/pedido/'+esc(id)+'\')">'+ic('arrowLeft')+'<span>Voltar</span></button>';
+  const voltar='<button type="button" class="btn-voltar" data-click="go" data-args="'+esc(JSON.stringify(['/app/pedido/'+id]))+'">'+ic('arrowLeft')+'<span>Voltar</span></button>';
   const r=PAGAR.resumo;
   let corpo;
-  if(PAGAR.erro&&!r)corpo='<p class="muted">'+esc(PAGAR.erro)+'</p><button class="btn btn-ghost" onclick="carregarPagar()">'+ic('refresh')+'Tentar de novo</button>';
+  if(PAGAR.erro&&!r)corpo='<p class="muted">'+esc(PAGAR.erro)+'</p><button class="btn btn-ghost" data-click="carregarPagar">'+ic('refresh')+'Tentar de novo</button>';
   else if(!r)corpo='<p class="muted" role="status">Carregando o pagamento…</p>';
   else if(PAGAR.pago||Number(r.falta)<=0)corpo=pagoOk(o);
   else{
     if(!PAGAR.aba)PAGAR.aba=r.aberta?(r.aberta.metodo==='pix'?'pix':'cartao'):(PG.cartoes||[]).some(c=>!c.vencido)?'cartao':'pix';
     corpo='<div class="pag-valor"><span>'+(r.situacao==='retido'?'Diferença a pagar':'Total')+'</span><b>'+money(r.falta)+'</b></div>'+faixaTeste()+
       (r.recusa?'<p class="pag-recusa" role="alert">'+ic('x')+esc(r.recusa)+'</p>':'')+
-      '<div class="pag-abas" role="tablist">'+[['pix','Pix','pix'],['cartao','Cartão','card']].map(a=>'<button type="button" role="tab" aria-selected="'+(PAGAR.aba===a[0])+'" class="'+(PAGAR.aba===a[0]?'sel':'')+'" onclick="PAGAR.aba=\''+a[0]+'\';render()">'+ic(a[2])+a[1]+'</button>').join('')+'</div>'+
+      '<div class="pag-abas" role="tablist">'+[['pix','Pix','pix'],['cartao','Cartão','card']].map(a=>'<button type="button" role="tab" aria-selected="'+(PAGAR.aba===a[0])+'" class="'+(PAGAR.aba===a[0]?'sel':'')+'" data-click="escolherAbaPagar" data-args="'+esc(JSON.stringify([a[0]]))+'">'+ic(a[2])+a[1]+'</button>').join('')+'</div>'+
       (PAGAR.aba==='pix'?painelPix(r):painelCartao(r));
   }
   return '<div class="card pag-tela"><div class="passo-cab">'+voltar+'<div class="passo-tit"><h2 class="sub">Pagar pedido</h2><p class="muted">'+(o?esc(s.n)+' · '+money(o.price):'')+'</p></div></div>'+corpo+'</div>';
@@ -149,20 +150,20 @@ function telaPagar(id){
 function painelPix(r){
   const a=r.aberta&&r.aberta.metodo==='pix'?r.aberta:null;
   if(!a)return '<div class="pag-painel"><p class="t2">O código vale por 1 hora. O pedido sai assim que o pagamento é confirmado.</p>'+
-    '<button class="btn btn-primary btn-lg" onclick="gerarPix()"'+(PAGAR.enviando?' disabled aria-busy="true"':'')+'>'+ic('pix')+(PAGAR.enviando?'Gerando…':'Gerar Pix de '+money(r.falta))+'</button></div>';
+    '<button class="btn btn-primary btn-lg" data-click="gerarPix"'+(PAGAR.enviando?' disabled aria-busy="true"':'')+'>'+ic('pix')+(PAGAR.enviando?'Gerando…':'Gerar Pix de '+money(r.falta))+'</button></div>';
   ligarEsperaPix(a);
   const falta=Number(a.expiraEm)-agoraServidor();
   /* Pix vencido: não dá para pagar; a saída é gerar outro. */
   if(falta<=0)return '<div class="pag-painel"><p class="pag-recusa" role="alert">O Pix de '+esc(money(a.valor))+' expirou; se já pagou, aguarde a confirmação.</p>'+
     (PAGAR.pixPendente?'<p class="pag-recusa" role="alert">Estamos confirmando o Pix anterior. Tente de novo em alguns minutos; se você já pagou, aguarde a confirmação.</p>':'')+
-    '<button class="btn btn-primary btn-lg" onclick="gerarPix()"'+(PAGAR.enviando?' disabled aria-busy="true"':'')+'>'+ic('pix')+'Gerar outro Pix de '+esc(money(a.valor))+'</button></div>';
+    '<button class="btn btn-primary btn-lg" data-click="gerarPix"'+(PAGAR.enviando?' disabled aria-busy="true"':'')+'>'+ic('pix')+'Gerar outro Pix de '+esc(money(a.valor))+'</button></div>';
   return '<div class="pag-painel pag-pix">'+
     (falta<=300000?'<p class="pag-recusa" role="alert">Faltam menos de 5 minutos para o Pix expirar. Se expirar, gere outro.</p>':'')+
     (a.qrCode?'<img class="pag-qr" src="'+esc(a.qrCode)+'" alt="QR code do Pix de '+esc(money(a.valor))+'" width="220" height="220">':'')+
     '<div class="pag-pix-dados"><ol class="pag-passos"><li>Abra o app do seu banco e escolha Pix.</li><li>Leia o QR ou cole o código.</li><li>Confirme o pagamento de <b>'+money(a.valor)+'</b>.</li></ol>'+
-    '<label class="leitor" for="pixCodigo">Código Pix copia e cola</label><textarea id="pixCodigo" class="textarea pag-codigo" readonly rows="3" onclick="this.select()">'+esc(a.pixCopiaECola)+'</textarea>'+
-    '<div class="pag-acoes"><button class="btn btn-primary" onclick="copiarPix()">'+ic('copy')+'Copiar código</button>'+
-    (pagamentoTeste()?'<button class="btn btn-ghost" onclick="simularPagamentoPix(\''+esc(a.id)+'\')"'+(PAGAR.enviando?' disabled':'')+'>'+ic('checkCircle')+'Simular pagamento</button>':'')+'</div>'+
+    '<label class="leitor" for="pixCodigo">Código Pix copia e cola</label><textarea id="pixCodigo" class="textarea pag-codigo" readonly rows="3" data-click="selecionarCodigoPix">'+esc(a.pixCopiaECola)+'</textarea>'+
+    '<div class="pag-acoes"><button class="btn btn-primary" data-click="copiarPix">'+ic('copy')+'Copiar código</button>'+
+    (pagamentoTeste()?'<button class="btn btn-ghost" data-click="simularPagamentoPix" data-args="'+esc(JSON.stringify([a.id]))+'"'+(PAGAR.enviando?' disabled':'')+'>'+ic('checkCircle')+'Simular pagamento</button>':'')+'</div>'+
     '<p class="pag-espera" role="status"><span class="pag-ponto" aria-hidden="true"></span>Esperando o pagamento</p><p class="muted">Expira em <b id="pixExpira">'+tempoRestante(a.expiraEm)+'</b></p></div></div>';
 }
 function painelCartao(r){
@@ -172,16 +173,16 @@ function painelCartao(r){
   /* Asaas: cobrança aberta na página segura dele; esta tela espera a confirmação. */
   if(ab){ligarEsperaPix(ab);return '<div class="pag-painel"><p class="t2">Digite o cartão na página segura do Asaas. Esta tela atualiza sozinha quando o pagamento for aprovado.</p>'+
     '<div class="pag-acoes"><a class="btn btn-primary btn-lg" href="'+esc(ab.link)+'" target="_blank" rel="noopener">'+ic('lock')+'Abrir página de pagamento</a>'+
-    (pagamentoTeste()?'<button class="btn btn-ghost" onclick="simularPagamentoPix(\''+esc(ab.id)+'\')"'+(PAGAR.enviando?' disabled':'')+'>'+ic('checkCircle')+'Simular pagamento</button>':'')+'</div>'+
+    (pagamentoTeste()?'<button class="btn btn-ghost" data-click="simularPagamentoPix" data-args="'+esc(JSON.stringify([ab.id]))+'"'+(PAGAR.enviando?' disabled':'')+'>'+ic('checkCircle')+'Simular pagamento</button>':'')+'</div>'+
     '<p class="pag-espera" role="status"><span class="pag-ponto" aria-hidden="true"></span>Esperando o pagamento no Asaas</p></div>';}
   const cs=(PG.cartoes||[]).filter(c=>!c.vencido);
   if(!PAGAR.escolha||!cs.some(c=>c.id===PAGAR.escolha))PAGAR.escolha=(cs.find(c=>c.padrao)||cs[0]||{}).id||null;
   return '<div class="pag-painel">'+
-    (PG.cartoes&&PG.cartoes.length?'<div class="formas" role="radiogroup" aria-label="Cartão">'+opcoesCartoes('pgCartao','cartao:'+PAGAR.escolha,'PAGAR.escolha=this.value.slice(7);PAGAR.parcelas=1;render()')+'</div>':'<p class="t2">Nenhum cartão salvo.</p>')+
-    (cartaoNaPagina()?'<button type="button" class="btn btn-ghost btn-sm pag-novo" onclick="pagarCartaoNovo()"'+(PAGAR.enviando?' disabled':'')+'>'+ic('plus')+(cs.length?'Pagar com outro cartão':'Pagar com cartão de crédito')+'</button>':
-     '<button type="button" class="btn btn-ghost btn-sm pag-novo" onclick="novoCartao(c=>{PAGAR.escolha=c.id;render();})">'+ic('plus')+'Adicionar cartão</button>')+
-    (PAGAR.escolha?campoParcelas(r.falta,PAGAR.parcelas,'PAGAR.parcelas=Number(this.value)','pgParcelas'):'')+
-    (cartaoNaPagina()&&!cs.length?'':'<button class="btn btn-primary btn-lg pag-pagar" onclick="pagarComCartao()"'+(!PAGAR.escolha||PAGAR.enviando?' disabled':'')+(PAGAR.enviando?' aria-busy="true"':'')+'>'+ic('lock')+(PAGAR.enviando?'Pagando…':'Pagar '+money(r.falta))+'</button>')+'</div>';
+    (PG.cartoes&&PG.cartoes.length?'<div class="formas" role="radiogroup" aria-label="Cartão">'+opcoesCartoes('pgCartao','cartao:'+PAGAR.escolha,'pagarCartaoEscolher')+'</div>':'<p class="t2">Nenhum cartão salvo.</p>')+
+    (cartaoNaPagina()?'<button type="button" class="btn btn-ghost btn-sm pag-novo" data-click="pagarCartaoNovo"'+(PAGAR.enviando?' disabled':'')+'>'+ic('plus')+(cs.length?'Pagar com outro cartão':'Pagar com cartão de crédito')+'</button>':
+     '<button type="button" class="btn btn-ghost btn-sm pag-novo" data-click="novoCartaoParaPagar">'+ic('plus')+'Adicionar cartão</button>')+
+    (PAGAR.escolha?campoParcelas(r.falta,PAGAR.parcelas,'pagarParcelasEscolher','pgParcelas'):'')+
+    (cartaoNaPagina()&&!cs.length?'':'<button class="btn btn-primary btn-lg pag-pagar" data-click="pagarComCartao"'+(!PAGAR.escolha||PAGAR.enviando?' disabled':'')+(PAGAR.enviando?' aria-busy="true"':'')+'>'+ic('lock')+(PAGAR.enviando?'Pagando…':'Pagar '+money(r.falta))+'</button>')+'</div>';
 }
 async function pagarCartaoNovo(){
   if(PAGAR.enviando)return;PAGAR.enviando=true;render();
@@ -253,16 +254,16 @@ function pararPagar(){if(PAGAR.timer){clearInterval(PAGAR.timer);PAGAR.timer=nul
 /* ---------- Novo cartão ---------- */
 function novoCartao(depois){
   PG.depoisDoCartao=depois||null;
-  openModal('<div class="modal-head"><div><h3>Adicionar cartão de crédito</h3><p>Guardamos só a bandeira, os 4 últimos números e a validade.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<form id="formCartao" class="pag-form" onsubmit="salvarNovoCartao(event)" novalidate>'+faixaTeste()+
-    '<div class="field"><label for="ccNumero">Número do cartão</label><div class="pag-numero"><input class="input" id="ccNumero" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="0000 0000 0000 0000" oninput="formatarNumeroCartao(this)" required><span id="ccBandeira" class="pag-bandeira" aria-live="polite"></span></div></div>'+
+  openModal('<div class="modal-head"><div><h3>Adicionar cartão de crédito</h3><p>Guardamos só a bandeira, os 4 últimos números e a validade.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<form id="formCartao" class="pag-form" data-submit="salvarNovoCartao" data-com="ev" novalidate>'+faixaTeste()+
+    '<div class="field"><label for="ccNumero">Número do cartão</label><div class="pag-numero"><input class="input" id="ccNumero" inputmode="numeric" autocomplete="cc-number" maxlength="23" placeholder="0000 0000 0000 0000" data-input="formatarNumeroCartao" data-com="el" required><span id="ccBandeira" class="pag-bandeira" aria-live="polite"></span></div></div>'+
     '<div class="field"><label for="ccNome">Nome no cartão</label><input class="input" id="ccNome" autocomplete="cc-name" maxlength="80" placeholder="Como está impresso" required></div>'+
-    '<div class="grid g2" style="gap:0 16px"><div class="field"><label for="ccValidade">Validade</label><input class="input" id="ccValidade" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA" oninput="formatarValidade(this)" required></div>'+
-    '<div class="field"><label for="ccCvv">Código de segurança</label><input class="input" id="ccCvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="CVV" oninput="this.value=this.value.replace(/\\D/g,\'\')" required></div></div>'+
+    '<div class="grid g2" style="gap:0 16px"><div class="field"><label for="ccValidade">Validade</label><input class="input" id="ccValidade" inputmode="numeric" autocomplete="cc-exp" maxlength="5" placeholder="MM/AA" data-input="formatarValidade" data-com="el" required></div>'+
+    '<div class="field"><label for="ccCvv">Código de segurança</label><input class="input" id="ccCvv" inputmode="numeric" autocomplete="cc-csc" maxlength="4" placeholder="CVV" data-input="apenasDigitosCvv" required></div></div>'+
     ((PG.cartoes||[]).length?'<label class="pag-check"><input type="checkbox" id="ccPadrao"> Usar como cartão principal</label>':'')+
-    (pagamentoTeste()?'<details class="pag-testes"><summary>Cartões de teste</summary><ul>'+CARTOES_TESTE.map(t=>'<li><button type="button" onclick="preencherCartaoTeste(\''+t[0]+'\')"><span>'+t[0]+'</span><small>'+t[1]+'</small></button></li>').join('')+'</ul><p class="hint">Use qualquer nome, uma validade futura e um código de 3 números.</p></details>':'')+
+    (pagamentoTeste()?'<details class="pag-testes"><summary>Cartões de teste</summary><ul>'+CARTOES_TESTE.map(t=>'<li><button type="button" data-click="preencherCartaoTeste" data-args="'+esc(JSON.stringify([t[0]]))+'"><span>'+t[0]+'</span><small>'+t[1]+'</small></button></li>').join('')+'</ul><p class="hint">Use qualquer nome, uma validade futura e um código de 3 números.</p></details>':'')+
     '<p id="ccErro" class="pag-recusa" role="alert" hidden></p>'+
-    '<div class="pag-form-acoes"><button type="button" class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button type="submit" class="btn btn-primary" id="ccSalvar">'+ic('lock')+'Salvar cartão</button></div></form>',
+    '<div class="pag-form-acoes"><button type="button" class="btn btn-ghost" data-click="closeModal">Cancelar</button><button type="submit" class="btn btn-primary" id="ccSalvar">'+ic('lock')+'Salvar cartão</button></div></form>',
     {onOpen:()=>{const n=$('#ccNumero');if(n)n.focus();}});
 }
 function bandeiraDoNumero(d){
@@ -311,10 +312,10 @@ function secaoCartoes(){
   const cs=PG.cartoes||[];
   return '<section class="carteira-bloco"><h2 class="sub">Cartões</h2>'+faixaTeste()+
     (cs.length?'<ul class="cartao-lista">'+cs.map(c=>'<li class="cartao-item'+(c.vencido?' vencido':'')+'">'+ic('card')+'<div><b>'+esc(c.bandeira)+' •••• '+esc(c.final4)+'</b><small>'+esc(c.titular)+' · '+(c.vencido?'vencido em ':'vence ')+validadeCartao(c)+'</small></div>'+
-      (c.padrao?'<span class="tag tag-info">Principal</span>':'<button type="button" class="btn btn-ghost btn-sm" onclick="cartaoPrincipal(\''+esc(c.id)+'\')">Tornar principal</button>')+
-      '<button type="button" class="icon-btn" aria-label="Remover '+esc(c.bandeira)+' final '+esc(c.final4)+'" onclick="removerCartao(\''+esc(c.id)+'\')">'+ic('trash')+'</button></li>').join('')+'</ul>':
+      (c.padrao?'<span class="tag tag-info">Principal</span>':'<button type="button" class="btn btn-ghost btn-sm" data-click="cartaoPrincipal" data-args="'+esc(JSON.stringify([c.id]))+'">Tornar principal</button>')+
+      '<button type="button" class="icon-btn" aria-label="Remover '+esc(c.bandeira)+' final '+esc(c.final4)+'" data-click="removerCartao" data-args="'+esc(JSON.stringify([c.id]))+'">'+ic('trash')+'</button></li>').join('')+'</ul>':
       '<p class="t2" style="margin:8px 0 14px">Nenhum cartão salvo.'+(cartaoNaPagina()?' O cartão fica salvo aqui depois do primeiro pagamento na página segura do Asaas.':' Com um cartão, o pedido é pago e enviado num toque.')+'</p>')+
-    (cartaoNaPagina()?'':'<button type="button" class="btn btn-primary" onclick="novoCartao()">'+ic('plus')+'Adicionar cartão</button>')+'</section>';
+    (cartaoNaPagina()?'':'<button type="button" class="btn btn-primary" data-click="novoCartao">'+ic('plus')+'Adicionar cartão</button>')+'</section>';
 }
 async function cartaoPrincipal(id){try{await apiJSON('/api/pagamentos/cartoes/'+encodeURIComponent(id)+'/padrao','PUT');PG.cartoes=await apiJSON('/api/pagamentos/cartoes');render();}catch(e){toast(erroLegivel(e,'Não foi possível mudar o cartão principal.'),'err');}}
 async function removerCartao(id){
@@ -361,13 +362,13 @@ function htmlPagamentoPedido(o,isPro,d){
       '<a class="btn btn-primary" href="#/app/pagar/'+esc(o.id)+'">'+ic('lock')+'Pagar '+money(d.falta)+'</a>';
   }
   if(o.status==='concluido'&&d.liberacao==='aguardando')return cab('Confirme o serviço','tag-warn')+'<p class="t2">O profissional marcou como concluído. Confirme se está tudo certo. Sem resposta, o pagamento vai para ele às '+horaLiberacao(d.liberarApos)+'.</p>'+
-    '<div class="pag-acoes"><button class="btn btn-primary" onclick="confirmarConclusao(\''+esc(o.id)+'\')">'+ic('check')+'Confirmar que terminou</button><button class="btn btn-ghost" onclick="abrirProblemaPedido(\''+esc(o.id)+'\')">Tive um problema</button></div>';
+    '<div class="pag-acoes"><button class="btn btn-primary" data-click="confirmarConclusao" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('check')+'Confirmar que terminou</button><button class="btn btn-ghost" data-click="abrirProblemaPedido" data-args="'+esc(JSON.stringify([o.id]))+'">Tive um problema</button></div>';
   if(o.status==='concluido'&&d.liberacao==='problema')return cab('Em análise','tag-warn')+'<p class="t2">Recebemos o seu relato. O pagamento fica retido até a equipe da TaskGO decidir.</p>';
   if(d.situacao==='estornando')return cab('Devolvendo','tag-warn')+'<p class="t2">'+money(d.pago)+' voltam para '+esc(como||'você')+' assim que o banco liberar.</p>';
   if(d.situacao==='estornado')return cab('Devolvido','tag-muted')+'<p class="t2">'+money(d.devolvido)+' voltaram para '+esc(como||'você')+'.</p>';
   if(d.situacao==='liberado')return cab('Concluído','tag-ok')+'<dl class="resumo-pedido">'+linha('Pago com',esc(como))+linha('Valor do serviço',money(o.price))+(Number(d.devolvido)>0?linha('Devolvido a você',money(d.devolvido)):'')+'</dl>';
   return cab('Pago','tag-ok')+'<dl class="resumo-pedido">'+linha('Pago com',esc(como))+linha('Valor',money(d.pago))+'</dl><p class="hint" style="margin-top:10px">O valor fica com a TaskGO e só vai para o profissional quando o serviço terminar.</p>'+
-    (!o.trocouForma&&Number(o.price)<1000&&!['concluido','cancelado','aguardando_pagamento'].includes(o.status)?'<button class="btn btn-ghost btn-sm" style="margin-top:10px" onclick="abrirTrocaForma(\''+esc(o.id)+'\')">'+ic('money')+'Pagar em dinheiro</button>':'');
+    (!o.trocouForma&&Number(o.price)<1000&&!['concluido','cancelado','aguardando_pagamento'].includes(o.status)?'<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-click="abrirTrocaForma" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('money')+'Pagar em dinheiro</button>':'');
 }
 function horaLiberacao(ms){if(!ms)return '—';const d=new Date(Number(ms)),hoje=new Date();return (d.toDateString()===hoje.toDateString()?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' ')+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});}
 async function confirmarConclusao(id){
@@ -375,9 +376,9 @@ async function confirmarConclusao(id){
   catch(e){toast(erroLegivel(e,'Não foi possível confirmar.'),'err');}
 }
 function abrirProblemaPedido(id){
-  openModal('<div class="modal-head"><div><h3>Tive um problema</h3><p>O pagamento fica retido até a equipe da TaskGO analisar.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Tive um problema</h3><p>O pagamento fica retido até a equipe da TaskGO analisar.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="probTexto">O que aconteceu?</label><textarea class="textarea" id="probTexto" maxlength="1000" placeholder="Ex.: o profissional saiu antes de terminar a instalação"></textarea></div>'+
-    '<p id="probErro" class="pag-recusa" role="alert" hidden></p><div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-danger" id="probEnviar" onclick="enviarProblemaPedido(\''+esc(id)+'\')">Enviar à equipe</button></div>',{onOpen:()=>$('#probTexto').focus()});
+    '<p id="probErro" class="pag-recusa" role="alert" hidden></p><div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-danger" id="probEnviar" data-click="enviarProblemaPedido" data-args="'+esc(JSON.stringify([id]))+'">Enviar à equipe</button></div>',{onOpen:()=>$('#probTexto').focus()});
 }
 async function enviarProblemaPedido(id){
   const t=($('#probTexto').value||'').trim(),erro=$('#probErro');
@@ -405,12 +406,12 @@ function secaoResgate(saldo){
   const k=RESGATE.chave,valor=Number(saldo)||0;
   return '<section class="carteira-bloco"><h2 class="sub">Resgatar</h2>'+faixaTeste()+
     '<p class="t2" style="margin:6px 0 14px">Disponível: <b>'+money(valor)+'</b>. O resgate vai por Pix para a sua chave.</p>'+
-    (k?'<p class="resgate-chave">'+ic('pix')+'<span>'+esc(TIPOS_CHAVE[k.tipo]||k.tipo)+': <b>'+esc(k.chave)+'</b></span><button type="button" class="link-btn" onclick="RESGATE.chave=null;RESGATE.editar=true;render()">trocar</button></p>':'')+
-    (!k||RESGATE.editar?'<form class="grid g2 form-chave" style="gap:0 16px" onsubmit="salvarChavePix(event)" novalidate><div class="field"><label for="chTipo">Tipo de chave</label><select class="select" id="chTipo" onchange="trocarTipoChave()">'+
+    (k?'<p class="resgate-chave">'+ic('pix')+'<span>'+esc(TIPOS_CHAVE[k.tipo]||k.tipo)+': <b>'+esc(k.chave)+'</b></span><button type="button" class="link-btn" data-click="trocarChavePix">trocar</button></p>':'')+
+    (!k||RESGATE.editar?'<form class="grid g2 form-chave" style="gap:0 16px" data-submit="salvarChavePix" data-com="ev" novalidate><div class="field"><label for="chTipo">Tipo de chave</label><select class="select" id="chTipo" data-change="trocarTipoChave">'+
        Object.entries(TIPOS_CHAVE).map(e=>'<option value="'+e[0]+'">'+e[1]+'</option>').join('')+'</select></div>'+
        '<div class="field"><label for="chValor">Chave Pix</label>'+inputChave('CPF')+'<p class="hint" id="chErro" role="alert" hidden></p></div>'+
        '<div><button class="btn btn-ghost">'+ic('check')+'Salvar chave</button></div></form>':'')+
-    '<button type="button" class="btn btn-primary" onclick="resgatarTudo('+valor+')"'+(!k||valor<=0||RESGATE.enviando?' disabled':'')+'>'+ic('down')+(RESGATE.enviando?'Enviando...':'Resgatar '+money(valor))+'</button></section>';
+    '<button type="button" class="btn btn-primary" data-click="resgatarTudo" data-args="'+esc(JSON.stringify([valor]))+'"'+(!k||valor<=0||RESGATE.enviando?' disabled':'')+'>'+ic('down')+(RESGATE.enviando?'Enviando...':'Resgatar '+money(valor))+'</button></section>';
 }
 /* Cada tipo de chave aceita só o formato dele: a máscara corta o que passar do tamanho. */
 const so=(v,n)=>String(v).replace(/\D/g,'').slice(0,n);
@@ -429,7 +430,7 @@ const FORMATO_CHAVE={
   EVP:{max:36,modo:'text',ph:'00000000-0000-0000-0000-000000000000',mascara:v=>{const h=String(v).toLowerCase().replace(/[^0-9a-f]/g,'').slice(0,32);return [h.slice(0,8),h.slice(8,12),h.slice(12,16),h.slice(16,20),h.slice(20)].filter(Boolean).join('-');},
     ok:v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v),erro:'Chave aleatória inválida. Ela tem 32 letras e números.'}
 };
-function inputChave(tipo){const f=FORMATO_CHAVE[tipo];return '<input class="input" id="chValor" type="'+(f.tipo||'text')+'" inputmode="'+f.modo+'" maxlength="'+f.max+'" placeholder="'+f.ph+'" autocomplete="off" spellcheck="false" oninput="mascararChave(this)">';}
+function inputChave(tipo){const f=FORMATO_CHAVE[tipo];return '<input class="input" id="chValor" type="'+(f.tipo||'text')+'" inputmode="'+f.modo+'" maxlength="'+f.max+'" placeholder="'+f.ph+'" autocomplete="off" spellcheck="false" data-input="mascararChave" data-com="el">';}
 function trocarTipoChave(){const el=$('#chValor');if(!el)return;el.outerHTML=inputChave($('#chTipo').value);const e=$('#chErro');if(e)e.hidden=true;$('#chValor').focus();}
 function mascararChave(el){const f=FORMATO_CHAVE[$('#chTipo').value];const v=f.mascara(el.value);if(v!==el.value)el.value=v;const e=$('#chErro');if(e)e.hidden=true;el.removeAttribute('aria-invalid');}
 async function salvarChavePix(e){
@@ -451,3 +452,10 @@ async function resgatarTudo(valor){
   }catch(err){toast(erroLegivel(err,'Não foi possível resgatar.'),'err');}
   RESGATE.enviando=false;financePageData=null;render();
 }
+function novoCartaoParaPedido(){novoCartao(c=>{W.pag={metodo:'cartao',cartaoId:c.id,parcelas:1};render();});}
+function novoCartaoParaPagar(){novoCartao(c=>{PAGAR.escolha=c.id;render();});}
+function escolherAbaPagar(aba){PAGAR.aba=aba;render();}
+function selecionarCodigoPix(){this.select();}
+function trocarChavePix(){RESGATE.chave=null;RESGATE.editar=true;render();}
+function apenasDigitosCvv(){this.value=this.value.replace(/\D/g,'');}
+acoes({closeModal,go,carregarPagar,gerarPix,copiarPix,simularPagamentoPix,pagarCartaoNovo,pagarComCartao,novoCartao,novoCartaoParaPedido,novoCartaoParaPagar,escolherAbaPagar,selecionarCodigoPix,trocarChavePix,apenasDigitosCvv,salvarNovoCartao,formatarNumeroCartao,formatarValidade,preencherCartaoTeste,cartaoPrincipal,removerCartao,confirmarConclusao,abrirProblemaPedido,enviarProblemaPedido,abrirTrocaForma:(...a)=>abrirTrocaForma(...a),salvarChavePix,trocarTipoChave,mascararChave,resgatarTudo,wParcelasEscolher(){W.pag.parcelas=Number(this.value);},pagarParcelasEscolher(){PAGAR.parcelas=Number(this.value);},escolherPagContratarOpcao(){escolherPagContratar(this.value);},pagarCartaoEscolher(){PAGAR.escolha=this.value.slice(7);PAGAR.parcelas=1;render();}});

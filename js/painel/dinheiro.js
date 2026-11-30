@@ -27,22 +27,22 @@ function blocoChavePix(pedidoId,texto){
   const codigo=codigoPix({chave:k.chave,nome:k.nome,valor:k.valor,txid:'TASKGO'+String(pedidoId).replace(/[^A-Za-z0-9]/g,'').slice(-14)});
   const svg=qrPixSvg(codigo);
   return '<div class="chave-pix"><p class="t2">'+(texto||'Pague')+' <b>'+money(k.valor)+'</b> a '+esc(k.nome)+' por Pix.</p>'+
-    '<div class="chave-pix-qr"><button type="button" class="pix-qr" aria-label="Ampliar o QR code do Pix de '+esc(money(k.valor))+' para '+esc(k.nome)+'" onclick="ampliarQrPix(\''+esc(pedidoId)+'\')"'+(svg?'':' disabled')+'>'+(svg||'<span class="muted">Gerando o QR…</span>')+
+    '<div class="chave-pix-qr"><button type="button" class="pix-qr" aria-label="Ampliar o QR code do Pix de '+esc(money(k.valor))+' para '+esc(k.nome)+'" data-click="ampliarQrPix" data-args="'+esc(JSON.stringify([pedidoId]))+'"'+(svg?'':' disabled')+'>'+(svg||'<span class="muted">Gerando o QR…</span>')+
       (svg?'<span class="pix-qr-zoom">'+ic('search')+'Ampliar</span>':'')+'</button>'+
     '<div class="chave-pix-dados"><p class="hint">Abra o app do banco, escolha Pix e aponte a câmera. O valor já vem preenchido.</p>'+
-    '<button type="button" class="btn btn-primary btn-sm" data-chave="'+esc(codigo)+'" data-msg="Código Pix copiado" onclick="copiarChavePix(this)">'+ic('copy')+'Copiar código Pix</button>'+
+    '<button type="button" class="btn btn-primary btn-sm" data-chave="'+esc(codigo)+'" data-msg="Código Pix copiado" data-click="copiarChavePix" data-com="el">'+ic('copy')+'Copiar código Pix</button>'+
     '<div class="chave-pix-linha"><span class="chave-pix-tipo">'+esc(TIPOS_CHAVE_PIX[k.tipo]||k.tipo||'Chave')+'</span><code>'+esc(k.chave)+'</code>'+
-    '<button type="button" class="btn btn-ghost btn-sm" data-chave="'+esc(k.chave)+'" onclick="copiarChavePix(this)">'+ic('copy')+'Copiar chave</button></div></div></div>'+
+    '<button type="button" class="btn btn-ghost btn-sm" data-chave="'+esc(k.chave)+'" data-click="copiarChavePix" data-com="el">'+ic('copy')+'Copiar chave</button></div></div></div>'+
     '<p class="hint">Quem recebe confirma no pedido.</p></div>';
 }
 /* QR grande, para ler com a câmera de longe ou com a tela do celular apontada para outro celular. */
 function ampliarQrPix(pedidoId){
   const k=CHAVES[pedidoId];if(!k||k.erro)return;
   const codigo=codigoPix({chave:k.chave,nome:k.nome,valor:k.valor,txid:'TASKGO'+String(pedidoId).replace(/[^A-Za-z0-9]/g,'').slice(-14)});
-  openModal('<div class="modal-head"><div><h3>Pague '+money(k.valor)+' por Pix</h3><p>Para '+esc(k.nome)+'. Aponte a câmera do app do banco.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Pague '+money(k.valor)+' por Pix</h3><p>Para '+esc(k.nome)+'. Aponte a câmera do app do banco.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="pix-qr-grande" role="img" aria-label="QR code do Pix de '+esc(money(k.valor))+' para '+esc(k.nome)+'">'+qrPixSvg(codigo)+'</div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Fechar</button>'+
-    '<button type="button" class="btn btn-primary" data-chave="'+esc(codigo)+'" data-msg="Código Pix copiado" onclick="copiarChavePix(this)">'+ic('copy')+'Copiar código Pix</button></div>',{className:'modal-qr'});
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Fechar</button>'+
+    '<button type="button" class="btn btn-primary" data-chave="'+esc(codigo)+'" data-msg="Código Pix copiado" data-click="copiarChavePix" data-com="el">'+ic('copy')+'Copiar código Pix</button></div>',{className:'modal-qr'});
 }
 const TIPOS_CHAVE_PIX={CPF:'CPF',CNPJ:'CNPJ',EMAIL:'E-mail',PHONE:'Telefone',EVP:'Chave aleatória'};
 function copiarChavePix(b){navigator.clipboard.writeText(b.dataset.chave).then(()=>toast(b.dataset.msg||'Chave copiada','ok')).catch(()=>toast('Copie à mão.','err'));}
@@ -63,7 +63,7 @@ function blocoDinheiroPedido(o,isPro){
   if(direto&&o.paid==='nao_pago'){
     const np=o.naoPago||{};
     h=isPro?cab('Não pago','tag-danger')+'<p class="t2">O cliente ficou devendo '+money(np.valor)+' e não faz novos pedidos até pagar a você.</p>'+
-        '<button class="btn btn-primary" onclick="pendenciaRecebida(\''+id+'\')">'+ic('check')+'O cliente me pagou</button>':
+        '<button class="btn btn-primary" data-click="pendenciaRecebida" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'O cliente me pagou</button>':
       cab('Pendência em aberto','tag-danger')+'<p class="t2">Quem atendeu informou que o pagamento não foi feito. Enquanto não pagar, você não faz novos pedidos.</p>'+blocoChavePix(o.id,'Pague');
   }else if(o.paid==='cartao_maquininha'){
     const d=o.dinheiro||{};
@@ -86,40 +86,40 @@ function blocoDinheiroPedido(o,isPro){
   }else if(o.formaPagamento==='cartao_maquininha'){
     if(isPro){
       if(o.status==='concluido')h=cab('Receba no cartão','tag-warn')+'<p class="t2">Passe <b>'+v+'</b> na sua maquininha, no crédito ou no débito.</p>'+
-        '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" onclick="confirmarPixDireto(\''+id+'\')">'+ic('check')+'Recebi no cartão</button>'+
-        '<button class="btn btn-danger" onclick="clienteNaoPagou(\''+id+'\',true)">Cliente não pagou</button></div>';
+        '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" data-click="confirmarPixDireto" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Recebi no cartão</button>'+
+        '<button class="btn btn-danger" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,true]))+'">Cliente não pagou</button></div>';
       else h=cab('Cartão no fim do serviço','tag-muted')+'<p class="t2">O cliente paga <b>'+v+'</b> no cartão, na sua maquininha, quando o serviço terminar.</p>'+
-        (['chegou','em_andamento'].includes(o.status)?'<button class="btn btn-danger btn-sm" onclick="clienteNaoPagou(\''+id+'\','+(o.status==='em_andamento')+')">Cliente não vai pagar</button>':'');
+        (['chegou','em_andamento'].includes(o.status)?'<button class="btn btn-danger btn-sm" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,(o.status==='em_andamento')]))+'">Cliente não vai pagar</button>':'');
     }else h=cab(o.status==='concluido'?'Pague no cartão':'Cartão no fim do serviço','tag-warn')+'<p class="t2">'+(o.status==='concluido'?'Pague <b>'+v+'</b> na maquininha de quem atendeu, no crédito ou no débito.':'Você paga <b>'+v+'</b> no cartão, na maquininha de quem atender, só depois que o serviço terminar.')+'</p>'+
       (o.status==='cancelado'||o.status==='concluido'?'':o.trocouForma?'<p class="hint">Você já trocou a forma de pagamento deste pedido.</p>':
-        '<button class="btn btn-ghost btn-sm" onclick="abrirTrocaForma(\''+id+'\')">'+ic('refresh')+'Trocar forma de pagamento</button>');
+        '<button class="btn btn-ghost btn-sm" data-click="abrirTrocaForma" data-args="'+esc(JSON.stringify([id]))+'">'+ic('refresh')+'Trocar forma de pagamento</button>');
   }else if(isPro&&pix){
     if(o.status==='concluido')h=cab('Receba por Pix','tag-warn')+'<p class="t2">O cliente paga <b>'+v+'</b> por Pix na sua chave.</p>'+
-      '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" onclick="confirmarPixDireto(\''+id+'\')">'+ic('check')+'Recebi o Pix</button>'+
-      '<button class="btn btn-danger" onclick="clienteNaoPagou(\''+id+'\',true)">Cliente não pagou</button></div>';
+      '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" data-click="confirmarPixDireto" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Recebi o Pix</button>'+
+      '<button class="btn btn-danger" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,true]))+'">Cliente não pagou</button></div>';
     else if(['chegou','em_andamento'].includes(o.status))h=cab('Pix no fim do serviço','tag-warn')+'<p class="t2">O cliente paga <b>'+v+'</b> por Pix na sua chave quando o serviço terminar.</p>'+
-      '<button class="btn btn-danger btn-sm" onclick="clienteNaoPagou(\''+id+'\','+(o.status==='em_andamento')+')">Cliente não vai pagar</button>';
+      '<button class="btn btn-danger btn-sm" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,(o.status==='em_andamento')]))+'">Cliente não vai pagar</button>';
     else h=cab('Pix no fim do serviço','tag-muted')+'<p class="t2">O cliente paga <b>'+v+'</b> por Pix na sua chave quando o serviço terminar.</p>';
   }else if(!isPro&&pix){
     h=o.status==='concluido'?cab('Pague por Pix','tag-warn')+blocoChavePix(o.id,'Pague'):
       cab('Pix no fim do serviço','tag-warn')+'<p class="t2">Você paga <b>'+v+'</b> por Pix a quem atender, só depois que o serviço terminar. Não pague antes.</p>'+
       (o.status==='cancelado'?'':o.trocouForma?'<p class="hint">Você já trocou a forma de pagamento deste pedido.</p>':
-        '<button class="btn btn-ghost btn-sm" onclick="abrirTrocaForma(\''+id+'\')">'+ic('refresh')+'Trocar forma de pagamento</button>');
+        '<button class="btn btn-ghost btn-sm" data-click="abrirTrocaForma" data-args="'+esc(JSON.stringify([id]))+'">'+ic('refresh')+'Trocar forma de pagamento</button>');
   }else if(isPro){
     if(o.status==='concluido'){
       h=cab('Receba em dinheiro','tag-warn')+'<p class="t2">O cliente paga <b>'+v+'</b> em dinheiro agora.</p>'+
-        '<div class="field din-campo"><label for="dinRecebido">Quanto o cliente entregou</label><div class="din-valor"><span aria-hidden="true">R$</span><input class="input" id="dinRecebido" type="number" inputmode="decimal" min="'+Number(o.price)+'" step="0.01" value="'+Number(o.price)+'" oninput="pintarTrocoDinheiro('+Number(o.price)+')"></div></div>'+
+        '<div class="field din-campo"><label for="dinRecebido">Quanto o cliente entregou</label><div class="din-valor"><span aria-hidden="true">R$</span><input class="input" id="dinRecebido" type="number" inputmode="decimal" min="'+Number(o.price)+'" step="0.01" value="'+Number(o.price)+'" data-input="pintarTrocoDinheiro" data-args="'+esc(JSON.stringify([Number(o.price)]))+'"></div></div>'+
         '<div id="dinTroco" aria-live="polite"></div>'+
-        '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" onclick="confirmarDinheiro(\''+id+'\','+Number(o.price)+')">'+ic('check')+'Recebi o dinheiro</button>'+
-        '<button class="btn btn-danger" onclick="clienteNaoPagou(\''+id+'\',true)">Cliente não pagou</button></div>';
+        '<div class="pag-acoes"><button class="btn btn-primary" id="dinConfirmar" data-click="confirmarDinheiro" data-args="'+esc(JSON.stringify([id,Number(o.price)]))+'">'+ic('check')+'Recebi o dinheiro</button>'+
+        '<button class="btn btn-danger" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,true]))+'">Cliente não pagou</button></div>';
     }else if(['chegou','em_andamento'].includes(o.status)){
       h=cab('Dinheiro no local','tag-warn')+'<p class="t2">Receba <b>'+v+'</b> em dinheiro no fim do serviço.</p>'+
-        '<button class="btn btn-danger btn-sm" onclick="clienteNaoPagou(\''+id+'\','+(o.status==='em_andamento')+')">Cliente não vai pagar</button>';
+        '<button class="btn btn-danger btn-sm" data-click="clienteNaoPagou" data-args="'+esc(JSON.stringify([id,(o.status==='em_andamento')]))+'">Cliente não vai pagar</button>';
     }else h=cab('Dinheiro no local','tag-muted')+'<p class="t2">O cliente paga <b>'+v+'</b> em dinheiro no fim do serviço.</p>';
   }else{
     h=cab('Dinheiro no local','tag-warn')+'<p class="t2">Pague <b>'+v+'</b> em dinheiro a quem atender, no fim do serviço.</p>'+
       (o.status==='cancelado'?'':o.trocouForma?'<p class="hint">Você já trocou a forma de pagamento deste pedido.</p>':
-        '<button class="btn btn-ghost btn-sm" onclick="abrirTrocaForma(\''+id+'\')">'+ic(direto?'refresh':'card')+'Trocar forma de pagamento</button>');
+        '<button class="btn btn-ghost btn-sm" data-click="abrirTrocaForma" data-args="'+esc(JSON.stringify([id]))+'">'+ic(direto?'refresh':'card')+'Trocar forma de pagamento</button>');
   }
   return '<div class="card pag-pedido" id="pagDinheiro" aria-live="polite">'+h+'</div>';
 }
@@ -129,8 +129,8 @@ function pintarTrocoDinheiro(preco){
   if(!(troco>0)){n.innerHTML=v&&v<preco?'<p class="pag-recusa">'+ic('x')+'Menos que o valor do serviço ('+money(preco)+').</p>':'';return;}
   const atual=(document.querySelector('input[name="dinTrocoModo"]:checked')||{}).value||'especie';
   n.innerHTML='<p class="t2">Troco: <b>'+money(troco)+'</b></p><div class="formas" role="radiogroup" aria-label="Como dar o troco">'+
-    opcaoPag('dinTrocoModo','especie',atual,'Dei o troco em dinheiro','Entreguei '+money(troco)+' ao cliente','money','marcarForma(this)')+
-    (modeloDireto()?'':opcaoPag('dinTrocoModo','online',atual,'Troco online','Sai do seu saldo e vai para a carteira TaskGO do cliente','wallet','marcarForma(this)'))+'</div>';
+    opcaoPag('dinTrocoModo','especie',atual,'Dei o troco em dinheiro','Entreguei '+money(troco)+' ao cliente','money','marcarFormaOpcao')+
+    (modeloDireto()?'':opcaoPag('dinTrocoModo','online',atual,'Troco online','Sai do seu saldo e vai para a carteira TaskGO do cliente','wallet','marcarFormaOpcao'))+'</div>';
 }
 async function confirmarDinheiro(id,preco){
   const v=Number(($('#dinRecebido')||{}).value);
@@ -176,22 +176,22 @@ async function abrirTrocaForma(id){
     const formas=[['pix_direto','Pix para o profissional','QR com o valor, depois do serviço','pix'],['cartao_maquininha','Cartão na maquininha','Crédito ou débito, na maquininha de quem atender','card'],['dinheiro','Dinheiro no local','Em espécie, no fim do serviço','money']]
       .filter(f=>f[0]!==o.formaPagamento&&!(f[0]==='dinheiro'&&Number(o.price)>=1000));
     PGD.troca={id,metodo:formas[0][0]};
-    openModal('<div class="modal-head"><div><h3>Trocar forma de pagamento</h3><p>Só dá para trocar uma vez neste pedido.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-      '<div class="formas" role="radiogroup" aria-label="Nova forma de pagamento">'+formas.map(f=>opcaoPag('trocaForma',f[0],PGD.troca.metodo,f[1],f[2],f[3],'PGD.troca.metodo=this.value;marcarForma(this)')).join('')+'</div>'+
-      '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="trocaOk" onclick="confirmarTrocaForma()">'+ic('check')+'Trocar</button></div>');
+    openModal('<div class="modal-head"><div><h3>Trocar forma de pagamento</h3><p>Só dá para trocar uma vez neste pedido.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+      '<div class="formas" role="radiogroup" aria-label="Nova forma de pagamento">'+formas.map(f=>opcaoPag('trocaForma',f[0],PGD.troca.metodo,f[1],f[2],f[3],'trocaFormaEscolher')).join('')+'</div>'+
+      '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="trocaOk" data-click="confirmarTrocaForma">'+ic('check')+'Trocar</button></div>');
     return;
   }
   const cs=(PG.cartoes||[]).filter(c=>!c.vencido),saldo=Number(PG.saldo)||0,valor=Number(o.price);
   PGD.troca={id,metodo:paraDinheiro?'dinheiro':(saldo>=valor?'carteira':cs.length?'cartao:'+cs[0].id:cartaoNaPagina()?'cartao_novo':'pix')};
-  const op=(v,t,d,i)=>opcaoPag('trocaForma',v,PGD.troca.metodo,t,d,i,'PGD.troca.metodo=this.value;marcarForma(this)');
+  const op=(v,t,d,i)=>opcaoPag('trocaForma',v,PGD.troca.metodo,t,d,i,'trocaFormaEscolher');
   const opcoes=paraDinheiro?op('dinheiro','Dinheiro no local','O valor pago volta para você e você paga em dinheiro no fim','money'):
     (saldo>=valor?op('carteira','Carteira TaskGO','Saldo de '+money(saldo),'wallet'):'')+
     cs.map(c=>op('cartao:'+c.id,esc(c.bandeira)+' •••• '+esc(c.final4),textoCartao(c),'card')).join('')+
     (cartaoNaPagina()?op('cartao_novo',cs.length?'Outro cartão de crédito':'Cartão de crédito','Você digita o cartão na página segura do Asaas','card'):'')+
     op('pix','Pix','Pelo app do banco','pix');
-  openModal('<div class="modal-head"><div><h3>Trocar forma de pagamento</h3><p>Só dá para trocar uma vez neste pedido.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Trocar forma de pagamento</h3><p>Só dá para trocar uma vez neste pedido.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     faixaTeste()+'<div class="formas" role="radiogroup" aria-label="Nova forma de pagamento">'+opcoes+'</div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="trocaOk" onclick="confirmarTrocaForma()">'+ic('check')+'Trocar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="trocaOk" data-click="confirmarTrocaForma">'+ic('check')+'Trocar</button></div>');
 }
 async function confirmarTrocaForma(){
   const t=PGD.troca;if(!t)return;
@@ -233,7 +233,7 @@ function secaoPendencias(){
     '<ul class="pend-lista">'+abertas.map(x=>'<li><div><b>'+esc(ROTULO_PENDENCIA[x.tipo]||x.tipo)+'</b><small>'+esc(x.servico)+' · '+dt(x.criadaEm)+(Number(x.pago)>0?' · já pago '+money(x.pago):'')+'</small></div>'+
       '<b class="pend-valor">'+money(x.restante)+'</b>'+
       (modeloDireto()&&x.tipo!=='taxa_dinheiro'?'<a class="btn btn-primary btn-sm" href="#/app/pedido/'+encodeURIComponent(x.pedidoId)+'">Ver chave Pix</a>':
-      '<button class="btn btn-primary btn-sm" onclick="abrirPagarPendencia(\''+esc(x.id)+'\')">Pagar</button>')+'</li>').join('')+'</ul></section>';
+      '<button class="btn btn-primary btn-sm" data-click="abrirPagarPendencia" data-args="'+esc(JSON.stringify([x.id]))+'">Pagar</button>')+'</li>').join('')+'</ul></section>';
 }
 async function abrirPagarPendencia(pid){
   const x=((PGD.pend||{}).pendencias||[]).find(p=>p.id===pid);if(!x)return;
@@ -242,15 +242,15 @@ async function abrirPagarPendencia(pid){
   const cs=(PG.cartoes||[]).filter(c=>!c.vencido);
   const taxaDireta=!doCliente&&modeloDireto();
   PGD.pagando={id:pid,metodo:saldo>=valor?'carteira':taxaDireta?'pix':cs.length?'cartao:'+cs[0].id:'cartao_novo'};
-  const op=(v,t,d,i,off)=>opcaoPag('pagPend',v,PGD.pagando.metodo,t,d,i,'PGD.pagando.metodo=this.value;marcarForma(this)',off?' forma-off':'');
+  const op=(v,t,d,i,off)=>opcaoPag('pagPend',v,PGD.pagando.metodo,t,d,i,'pagPendEscolher',off?' forma-off':'');
   const opcoes=op('carteira','Saldo da carteira TaskGO',saldo>=valor?'Saldo de '+money(saldo):'Saldo de '+money(saldo)+': não cobre o valor','wallet',saldo<valor)+
     (taxaDireta?op('pix','Pix','Pelo app do banco','pix')+(cartaoNaPagina()?op('cartao_novo','Cartão de crédito','Na página segura do Asaas','card'):''):'')+
     (doCliente?cs.map(c=>op('cartao:'+c.id,esc(c.bandeira)+' •••• '+esc(c.final4),textoCartao(c),'card')).join('')+
       (cartaoNaPagina()?op('cartao_novo',cs.length?'Outro cartão de crédito':'Cartão de crédito','Você digita o cartão na página segura do Asaas','card'):''):'');
-  openModal('<div class="modal-head"><div><h3>Pagar '+money(valor)+'</h3><p>'+esc(ROTULO_PENDENCIA[x.tipo]||'')+' · '+esc(x.servico)+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Pagar '+money(valor)+'</h3><p>'+esc(ROTULO_PENDENCIA[x.tipo]||'')+' · '+esc(x.servico)+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     faixaTeste()+'<div class="formas" role="radiogroup" aria-label="Como pagar">'+opcoes+'</div>'+
     '<div id="pendPix"></div><p id="pendErro" class="pag-recusa" role="alert" hidden></p>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="pendOk" onclick="confirmarPagarPendencia()">'+ic('lock')+'Pagar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="pendOk" data-click="confirmarPagarPendencia">'+ic('lock')+'Pagar</button></div>');
 }
 async function confirmarPagarPendencia(){
   const t=PGD.pagando;if(!t)return;
@@ -262,8 +262,8 @@ async function confirmarPagarPendencia(){
     if(r.pixCopiaECola){
       $('#pendPix').innerHTML='<div class="pag-pix">'+(r.qrCode?'<img class="pag-qr" src="'+esc(r.qrCode)+'" alt="QR code do Pix" width="200" height="200">':'')+
         '<div class="pag-pix-dados"><label class="rotulo-campo" for="pendPixCod">Código Pix copia e cola</label><input class="input" id="pendPixCod" readonly value="'+esc(r.pixCopiaECola)+'">'+
-        '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText($(\'#pendPixCod\').value);toast(\'Copiado\',\'ok\')">'+ic('copy')+'Copiar código</button>'+
-        (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" onclick="apiJSON(\'/api/pagamentos/cobrancas/'+esc(r.id)+'/simular-pix\',\'POST\').catch(e=>toast(erroLegivel(e,\'Falhou\'),\'err\'))">Simular pagamento</button>':'')+'</div>'+
+        '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="copiarCodigoPendencia">'+ic('copy')+'Copiar código</button>'+
+        (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" data-click="simularPixPendencia" data-args="'+esc(JSON.stringify([r.id]))+'">Simular pagamento</button>':'')+'</div>'+
         '<p class="muted" role="status"><span class="pag-ponto"></span> Esperando o pagamento…</p></div></div>';
       if(b)b.hidden=true;esperarPendencia(r.id,true);return;
     }
@@ -279,3 +279,6 @@ function esperarPendencia(cobrancaId,fecharModal){
       if(c.status!=='pendente'){clearInterval(t);if(fecharModal&&document.getElementById('pendPix'))closeModal();await carregarPendencias(true);financePageData=null;render();if(c.status==='paga')toast('Pago.','ok');}}catch(e){}
   },5000);
 }
+function copiarCodigoPendencia(){navigator.clipboard.writeText($('#pendPixCod').value);toast('Copiado','ok');}
+function simularPixPendencia(id){apiJSON('/api/pagamentos/cobrancas/'+id+'/simular-pix','POST').catch(e=>toast(erroLegivel(e,'Falhou'),'err'));}
+acoes({closeModal,copiarChavePix,ampliarQrPix,pendenciaRecebida,confirmarPixDireto,clienteNaoPagou,abrirTrocaForma,pintarTrocoDinheiro,confirmarDinheiro,confirmarTrocaForma,abrirPagarPendencia,confirmarPagarPendencia,copiarCodigoPendencia,simularPixPendencia,marcarFormaOpcao(){marcarForma(this);},trocaFormaEscolher(){PGD.troca.metodo=this.value;marcarForma(this);},pagPendEscolher(){PGD.pagando.metodo=this.value;marcarForma(this);}});

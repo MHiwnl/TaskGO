@@ -27,8 +27,8 @@ function dashObra(id){
   if(DEMO_MODE)return dashHead('Obra','Obras não existem na demonstração.');
   if(OB.id!==id){OB.id=id;OB.dados=null;OB.form=null;OB.erro='';}
   if(!OB.dados&&!OB.erro){carregarObra(id);return dashHead('Obra','Carregando...');}
-  const voltar='<button type="button" class="btn-voltar" style="margin-bottom:18px" onclick="go(\''+(me().role==='profissional'&&OB.dados&&OB.dados.aberta?'/app/oportunidades':'/app/pedidos')+'\')">'+ic('arrowLeft')+'<span>Voltar</span></button>';
-  if(OB.erro)return voltar+'<div class="card emptystate" role="alert">'+esc(OB.erro)+'<button class="btn btn-ghost" style="margin-top:12px" onclick="carregarObra(\''+esc(id)+'\',true)">'+ic('refresh')+'Tentar de novo</button></div>';
+  const voltar='<button type="button" class="btn-voltar" style="margin-bottom:18px" data-click="go" data-args="'+esc(JSON.stringify([me().role==='profissional'&&OB.dados&&OB.dados.aberta?'/app/oportunidades':'/app/pedidos']))+'">'+ic('arrowLeft')+'<span>Voltar</span></button>';
+  if(OB.erro)return voltar+'<div class="card emptystate" role="alert">'+esc(OB.erro)+'<button class="btn btn-ghost" style="margin-top:12px" data-click="carregarObra" data-args="'+esc(JSON.stringify([id,true]))+'">'+ic('refresh')+'Tentar de novo</button></div>';
   const d=OB.dados,o=OB.pedido||{},s=svc(o.service||o.servico),cliente=me().role==='cliente'&&!souAtendente(o);
   const cab=dashHead('Obra · '+esc(s.n),'Pedido em '+dt(o.created),d.aberta?'<span class="tag tag-warn">Recebendo orçamentos</span>':o.status?stTag(o.status):'');
   const descr='<section class="card obra-descr"><h2 class="sub">O que precisa ser feito</h2><p class="t2">'+esc(o.notes||'')+'</p>'+
@@ -49,7 +49,7 @@ function obraClienteAberta(d){
     (!os.length?'<div class="inicio-vazio">'+ic('file')+'<p><b>Nenhum orçamento ainda.</b> Os profissionais da categoria já foram avisados. Cada orçamento chega aqui com as etapas, o prazo e o valor.</p></div>':
     '<div class="orc-comparar" role="list">'+os.map(x=>cartaoOrcamento(x,true)).join('')+'</div>')+
     '<p class="hint">'+(d.direto?'Você paga cada etapa direto ao profissional, por Pix, depois de aprová-la.':'Você paga cada etapa antes de ela começar. A TaskGO guarda o valor e só repassa quando você aprova a etapa.')+'</p></section>'+
-    '<div class="obra-rodape"><button class="btn btn-danger btn-sm" onclick="cancelarObra()">'+ic('x')+'Cancelar pedido</button></div>';
+    '<div class="obra-rodape"><button class="btn btn-danger btn-sm" data-click="cancelarObra">'+ic('x')+'Cancelar pedido</button></div>';
 }
 function cartaoOrcamento(x,cliente){
   const etapas=x.etapas||[];
@@ -63,21 +63,21 @@ function cartaoOrcamento(x,cliente){
       '<div><dt>Material</dt><dd>'+(x.material==='incluso'?'Incluso no preço':'Você compra')+'</dd></div></dl>'+
     (x.material==='cliente'&&x.listaMaterial?'<details class="orc-lista"><summary>Lista de material</summary><p>'+esc(x.listaMaterial).replace(/\n/g,'<br>')+'</p></details>':'')+
     (x.observacao?'<p class="hint">'+esc(x.observacao)+'</p>':'')+
-    (cliente?'<div class="orc-acoes">'+(x.contrato?'<button type="button" class="link-btn" onclick="verContrato(\''+esc(x.id)+'\')">Ler o contrato</button>':'')+
-      '<button class="btn btn-ghost btn-sm" onclick="recusarOrcamento(\''+esc(x.id)+'\')">Recusar</button>'+
-      '<button class="btn btn-primary btn-sm" onclick="aceitarOrcamento(\''+esc(x.id)+'\','+!!x.contrato+')">'+ic('check')+'Contratar</button></div>':
+    (cliente?'<div class="orc-acoes">'+(x.contrato?'<button type="button" class="link-btn" data-click="verContrato" data-args="'+esc(JSON.stringify([x.id]))+'">Ler o contrato</button>':'')+
+      '<button class="btn btn-ghost btn-sm" data-click="recusarOrcamento" data-args="'+esc(JSON.stringify([x.id]))+'">Recusar</button>'+
+      '<button class="btn btn-primary btn-sm" data-click="aceitarOrcamento" data-args="'+esc(JSON.stringify([x.id,!!x.contrato]))+'">'+ic('check')+'Contratar</button></div>':
       '<p class="orc-estado">'+({enviado:'Enviado. Esperando o cliente.',aceito:'Aceito.',recusado:'O cliente escolheu outro orçamento.',retirado:'Retirado.'})[x.status]+'</p>')+
   '</article>';
 }
 async function verContrato(id){
   try{const r=await fetch(API_BASE_URL+'/api/obras/orcamentos/'+encodeURIComponent(id)+'/contrato');if(!r.ok)throw await erroDaResposta(r,'Não foi possível abrir o contrato.');
-    openModal('<div class="modal-head"><div><h3>Contrato</h3><p>Aceito pelas duas partes ao contratar.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div><pre class="contrato-texto">'+esc(await r.text())+'</pre>',{wide:true});}
+    openModal('<div class="modal-head"><div><h3>Contrato</h3><p>Aceito pelas duas partes ao contratar.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div><pre class="contrato-texto">'+esc(await r.text())+'</pre>',{wide:true});}
   catch(e){toast(erroLegivel(e,'Não foi possível abrir o contrato.'),'err');}
 }
 function aceitarOrcamento(id,contrato){
-  openModal('<div class="modal-head"><div><h3>Contratar este orçamento</h3><p>A agenda do profissional é bloqueada nos dias combinados. Depois você paga a 1ª etapa para ele começar.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    (contrato?'<label class="check-linha"><input type="checkbox" id="obContrato"> Li e aceito o <button type="button" class="link-btn" onclick="verContrato(\''+esc(id)+'\')">contrato</button></label>':'')+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="obAceitar" onclick="confirmarAceiteOrcamento(\''+esc(id)+'\','+contrato+')">'+ic('check')+'Contratar</button></div>');
+  openModal('<div class="modal-head"><div><h3>Contratar este orçamento</h3><p>A agenda do profissional é bloqueada nos dias combinados. Depois você paga a 1ª etapa para ele começar.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    (contrato?'<label class="check-linha"><input type="checkbox" id="obContrato"> Li e aceito o <button type="button" class="link-btn" data-click="verContrato" data-args="'+esc(JSON.stringify([id]))+'">contrato</button></label>':'')+
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="obAceitar" data-click="confirmarAceiteOrcamento" data-args="'+esc(JSON.stringify([id,contrato]))+'">'+ic('check')+'Contratar</button></div>');
 }
 async function confirmarAceiteOrcamento(id,contrato){
   if(contrato&&!$('#obContrato').checked)return toast('Marque que leu e aceita o contrato.','err');
@@ -97,12 +97,12 @@ function blocoVisitas(vis,cliente){
   return '<section class="obra-bloco" aria-labelledby="obraVis"><div class="inicio-cab"><h2 class="sub" id="obraVis">Visita técnica</h2></div><ul class="obra-linhas">'+vis.map(v=>
     '<li><div><b>'+esc(v.profissionalNome||'Profissional')+' · '+money(v.valor)+'</b><small>'+new Date(v.data).toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' · '+ST_VISITA[v.status]+
       (cliente&&v.status==='proposta'?' · abatida se você contratar':'')+'</small></div><div class="obra-acoes">'+
-      (cliente&&v.status==='proposta'&&OB.dados&&OB.dados.direto?'<button class="btn btn-ghost btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'recusar\')">Recusar</button><button class="btn btn-primary btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'aceitar\')">'+ic('check')+'Aceitar visita</button>':'')+
-      (!cliente&&v.status==='realizada'&&OB.dados&&OB.dados.direto?'<button class="btn btn-primary btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'recebida\')">'+ic('check')+'Recebi '+money(v.valor)+'</button>':'')+
-      (cliente&&v.status==='proposta'&&!(OB.dados&&OB.dados.direto)?'<button class="btn btn-ghost btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'recusar\')">Recusar</button><button class="btn btn-primary btn-sm" onclick="pagarObra(\'visita\',\''+esc(v.id)+'\','+Number(v.valor)+')">'+ic('lock')+'Pagar '+money(v.valor)+'</button>':'')+
-      (cliente&&v.status==='realizada'&&!(OB.dados&&OB.dados.direto)?'<button class="btn btn-primary btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'confirmar\')">'+ic('check')+'Confirmar visita</button>':'')+
-      (!cliente&&v.status==='paga'?'<button class="btn btn-primary btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'realizada\')">'+ic('check')+'Visita feita</button>':'')+
-      (['proposta','paga'].includes(v.status)?'<button class="btn btn-ghost btn-sm" onclick="acaoVisita(\''+esc(v.id)+'\',\'cancelar\')">Cancelar</button>':'')+
+      (cliente&&v.status==='proposta'&&OB.dados&&OB.dados.direto?'<button class="btn btn-ghost btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'recusar']))+'">Recusar</button><button class="btn btn-primary btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'aceitar']))+'">'+ic('check')+'Aceitar visita</button>':'')+
+      (!cliente&&v.status==='realizada'&&OB.dados&&OB.dados.direto?'<button class="btn btn-primary btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'recebida']))+'">'+ic('check')+'Recebi '+money(v.valor)+'</button>':'')+
+      (cliente&&v.status==='proposta'&&!(OB.dados&&OB.dados.direto)?'<button class="btn btn-ghost btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'recusar']))+'">Recusar</button><button class="btn btn-primary btn-sm" data-click="pagarObra" data-args="'+esc(JSON.stringify(['visita',v.id,Number(v.valor)]))+'">'+ic('lock')+'Pagar '+money(v.valor)+'</button>':'')+
+      (cliente&&v.status==='realizada'&&!(OB.dados&&OB.dados.direto)?'<button class="btn btn-primary btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'confirmar']))+'">'+ic('check')+'Confirmar visita</button>':'')+
+      (!cliente&&v.status==='paga'?'<button class="btn btn-primary btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'realizada']))+'">'+ic('check')+'Visita feita</button>':'')+
+      (['proposta','paga'].includes(v.status)?'<button class="btn btn-ghost btn-sm" data-click="acaoVisita" data-args="'+esc(JSON.stringify([v.id,'cancelar']))+'">Cancelar</button>':'')+
     '</div></li>').join('')+'</ul>'+
     (cliente&&OB.dados&&OB.dados.direto&&vis.some(v=>v.status==='realizada')?blocoChavePix(OB.id,'Pague a visita:'):'')+'</section>';
 }
@@ -118,10 +118,10 @@ function obraProAberta(d){
   if(OB.form)return formOrcamento(d);
   return blocoVisitas(minhasVis,false)+
     (meu?'<section class="obra-bloco"><div class="inicio-cab"><h2 class="sub">Seu orçamento</h2></div><div class="orc-comparar">'+cartaoOrcamento(meu,false)+'</div>'+
-      '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="retirarOrcamento(\''+esc(meu.id)+'\')">Retirar</button><button class="btn btn-primary btn-sm" onclick="novoOrcamento(true)">'+ic('edit')+'Mandar outro no lugar</button></div></section>':
+      '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="retirarOrcamento" data-args="'+esc(JSON.stringify([meu.id]))+'">Retirar</button><button class="btn btn-primary btn-sm" data-click="novoOrcamento" data-args="[true]">'+ic('edit')+'Mandar outro no lugar</button></div></section>':
     '<section class="obra-bloco"><div class="inicio-cab"><h2 class="sub">Orce esta obra</h2></div><p class="t2">Divida em etapas com valor, dias e o que entrega. O cliente paga cada etapa antes de ela começar e a TaskGO segura até ele aprovar.</p>'+
-      '<div class="obra-acoes"><button class="btn btn-primary" onclick="novoOrcamento()">'+ic('file')+'Mandar orçamento</button>'+
-      (minhasVis.length?'':'<button class="btn btn-ghost" onclick="proporVisita()">'+ic('mapPin')+'Propor visita técnica</button>')+'</div></section>')+
+      '<div class="obra-acoes"><button class="btn btn-primary" data-click="novoOrcamento">'+ic('file')+'Mandar orçamento</button>'+
+      (minhasVis.length?'':'<button class="btn btn-ghost" data-click="proporVisita">'+ic('mapPin')+'Propor visita técnica</button>')+'</div></section>')+
     regrasFaixa();
 }
 function regrasFaixa(){
@@ -139,24 +139,24 @@ function totalForm(){return (OB.form.etapas||[]).reduce((a,e)=>a+(Number(e.valor
 function faixaForm(t){return t>=10000?{taxa:.06,min:4,max:12,contrato:1}:t>=5000?{taxa:.08,min:3,max:12,contrato:1}:t>=3000?{taxa:.10,min:2,max:12}:t>=1000?{taxa:.12,min:1,max:3}:{taxa:.15,min:1,max:12};}
 function formOrcamento(){
   const f=OB.form,t=totalForm(),fx=faixaForm(t);
-  return '<section class="obra-bloco"><div class="passo-cab"><button type="button" class="btn-voltar" onclick="OB.form=null;render()">'+ic('arrowLeft')+'<span>Voltar</span></button><div class="passo-tit"><h2 class="sub">Orçamento</h2><p class="muted">Etapas, prazo e material. Quem decide é o cliente.</p></div></div>'+
+  return '<section class="obra-bloco"><div class="passo-cab"><button type="button" class="btn-voltar" data-click="obFormFechar">'+ic('arrowLeft')+'<span>Voltar</span></button><div class="passo-tit"><h2 class="sub">Orçamento</h2><p class="muted">Etapas, prazo e material. Quem decide é o cliente.</p></div></div>'+
     '<div class="orc-form-etapas">'+f.etapas.map((e,i)=>'<fieldset class="orc-etapa"><legend>Etapa '+(i+1)+'</legend>'+
-      '<div class="field"><label for="obN'+i+'">Nome</label><input class="input" id="obN'+i+'" maxlength="120" value="'+esc(e.nome)+'" placeholder="Ex.: Demolição e contrapiso" oninput="OB.form.etapas['+i+'].nome=this.value"></div>'+
-      '<div class="grid g2" style="gap:0 16px"><div class="field"><label for="obV'+i+'">Valor (R$)</label><input class="input" id="obV'+i+'" type="number" inputmode="decimal" min="1" step="0.01" value="'+esc(e.valor)+'" oninput="OB.form.etapas['+i+'].valor=this.value;pintarTotalOrc()"></div>'+
-      '<div class="field"><label for="obD'+i+'">Dias de trabalho</label><input class="input" id="obD'+i+'" type="number" min="1" max="60" value="'+esc(e.dias)+'" oninput="OB.form.etapas['+i+'].dias=Number(this.value)"></div></div>'+
-      '<div class="field"><label for="obE'+i+'">O que fica pronto</label><input class="input" id="obE'+i+'" maxlength="500" value="'+esc(e.entrega)+'" placeholder="Ex.: piso assentado e rejuntado" oninput="OB.form.etapas['+i+'].entrega=this.value"></div>'+
-      (f.etapas.length>1?'<button type="button" class="link-btn" onclick="OB.form.etapas.splice('+i+',1);render()">Tirar esta etapa</button>':'')+'</fieldset>').join('')+'</div>'+
-    (f.etapas.length<12?'<button type="button" class="btn btn-ghost btn-sm" onclick="OB.form.etapas.push({nome:\'\',valor:\'\',dias:1,entrega:\'\'});render()">'+ic('plus')+'Adicionar etapa</button>':'')+
+      '<div class="field"><label for="obN'+i+'">Nome</label><input class="input" id="obN'+i+'" maxlength="120" value="'+esc(e.nome)+'" placeholder="Ex.: Demolição e contrapiso" data-input="obEtapaNome" data-args="'+esc(JSON.stringify([i]))+'" data-com="valor"></div>'+
+      '<div class="grid g2" style="gap:0 16px"><div class="field"><label for="obV'+i+'">Valor (R$)</label><input class="input" id="obV'+i+'" type="number" inputmode="decimal" min="1" step="0.01" value="'+esc(e.valor)+'" data-input="obEtapaValor" data-args="'+esc(JSON.stringify([i]))+'" data-com="valor"></div>'+
+      '<div class="field"><label for="obD'+i+'">Dias de trabalho</label><input class="input" id="obD'+i+'" type="number" min="1" max="60" value="'+esc(e.dias)+'" data-input="obEtapaDias" data-args="'+esc(JSON.stringify([i]))+'" data-com="valor"></div></div>'+
+      '<div class="field"><label for="obE'+i+'">O que fica pronto</label><input class="input" id="obE'+i+'" maxlength="500" value="'+esc(e.entrega)+'" placeholder="Ex.: piso assentado e rejuntado" data-input="obEtapaEntrega" data-args="'+esc(JSON.stringify([i]))+'" data-com="valor"></div>'+
+      (f.etapas.length>1?'<button type="button" class="link-btn" data-click="obEtapaTirar" data-args="'+esc(JSON.stringify([i]))+'">Tirar esta etapa</button>':'')+'</fieldset>').join('')+'</div>'+
+    (f.etapas.length<12?'<button type="button" class="btn btn-ghost btn-sm" data-click="obEtapaNova">'+ic('plus')+'Adicionar etapa</button>':'')+
     '<div class="orc-soma" id="orcSoma">'+somaOrc(t,fx)+'</div>'+
-    '<div class="grid g2" style="gap:0 16px;margin-top:14px"><div class="field"><label for="obIni">Início</label><input class="input" id="obIni" type="date" value="'+esc(f.inicio)+'" onchange="OB.form.inicio=this.value"></div>'+
-    '<div class="field"><span class="rotulo-campo">Horário</span><div class="obra-horario"><input class="input" type="time" aria-label="Começa" value="'+esc(f.hIni)+'" onchange="OB.form.hIni=this.value"><span>às</span><input class="input" type="time" aria-label="Termina" value="'+esc(f.hFim)+'" onchange="OB.form.hFim=this.value"></div></div></div>'+
-    '<fieldset class="field obra-dias"><legend class="rotulo-campo">Dias da semana</legend>'+DIAS_SEMANA.map(d=>'<label class="chip-check"><input type="checkbox" '+(f.dias.includes(d[0])?'checked':'')+' onchange="OB.form.dias=this.checked?[...OB.form.dias,'+d[0]+']:OB.form.dias.filter(x=>x!=='+d[0]+')"><span>'+d[1]+'</span></label>').join('')+'</fieldset>'+
-    '<div class="formas" role="radiogroup" aria-label="Material">'+opcaoPag('obMat','incluso',f.material,'Material incluso','Você compra; até 30% de cada etapa sai no início, com a foto da nota','box','OB.form.material=this.value;render()')+
-      opcaoPag('obMat','cliente',f.material,'O cliente compra','Mande a lista do que ele precisa comprar','list','OB.form.material=this.value;render()')+'</div>'+
-    (f.material==='cliente'?'<div class="field"><label for="obLista">Lista de material</label><textarea class="textarea" id="obLista" maxlength="3000" placeholder="Ex.: 20 sacos de argamassa AC-II; 12 m² de piso 60x60" oninput="OB.form.lista=this.value">'+esc(f.lista)+'</textarea></div>':'')+
-    '<div class="field"><label for="obObs">Observação (opcional)</label><textarea class="textarea" id="obObs" maxlength="2000" oninput="OB.form.obs=this.value">'+esc(f.obs)+'</textarea></div>'+
-    '<label class="check-linha" id="obContratoLinha"'+(fx.contrato?'':' hidden')+'><input type="checkbox" '+(f.contrato?'checked':'')+' onchange="OB.form.contrato=this.checked"> Aceito o contrato da TaskGO (obrigatório a partir de R$ 5.000)</label>'+
-    '<div class="passo-rodape"><button type="button" class="btn-voltar" onclick="OB.form=null;render()">'+ic('arrowLeft')+'<span>Voltar</span></button><button class="btn btn-primary" id="obEnviar" onclick="enviarOrcamento()">'+ic('check')+'Mandar orçamento</button></div></section>';
+    '<div class="grid g2" style="gap:0 16px;margin-top:14px"><div class="field"><label for="obIni">Início</label><input class="input" id="obIni" type="date" value="'+esc(f.inicio)+'" data-change="obInicio" data-com="valor"></div>'+
+    '<div class="field"><span class="rotulo-campo">Horário</span><div class="obra-horario"><input class="input" type="time" aria-label="Começa" value="'+esc(f.hIni)+'" data-change="obHoraIni" data-com="valor"><span>às</span><input class="input" type="time" aria-label="Termina" value="'+esc(f.hFim)+'" data-change="obHoraFim" data-com="valor"></div></div></div>'+
+    '<fieldset class="field obra-dias"><legend class="rotulo-campo">Dias da semana</legend>'+DIAS_SEMANA.map(d=>'<label class="chip-check"><input type="checkbox" '+(f.dias.includes(d[0])?'checked':'')+' data-change="obDiaSemana" data-args="'+esc(JSON.stringify([d[0]]))+'" data-com="checked"><span>'+d[1]+'</span></label>').join('')+'</fieldset>'+
+    '<div class="formas" role="radiogroup" aria-label="Material">'+opcaoPag('obMat','incluso',f.material,'Material incluso','Você compra; até 30% de cada etapa sai no início, com a foto da nota','box','obMaterialEscolher')+
+      opcaoPag('obMat','cliente',f.material,'O cliente compra','Mande a lista do que ele precisa comprar','list','obMaterialEscolher')+'</div>'+
+    (f.material==='cliente'?'<div class="field"><label for="obLista">Lista de material</label><textarea class="textarea" id="obLista" maxlength="3000" placeholder="Ex.: 20 sacos de argamassa AC-II; 12 m² de piso 60x60" data-input="obLista" data-com="valor">'+esc(f.lista)+'</textarea></div>':'')+
+    '<div class="field"><label for="obObs">Observação (opcional)</label><textarea class="textarea" id="obObs" maxlength="2000" data-input="obObs" data-com="valor">'+esc(f.obs)+'</textarea></div>'+
+    '<label class="check-linha" id="obContratoLinha"'+(fx.contrato?'':' hidden')+'><input type="checkbox" '+(f.contrato?'checked':'')+' data-change="obContrato" data-com="checked"> Aceito o contrato da TaskGO (obrigatório a partir de R$ 5.000)</label>'+
+    '<div class="passo-rodape"><button type="button" class="btn-voltar" data-click="obFormFechar">'+ic('arrowLeft')+'<span>Voltar</span></button><button class="btn btn-primary" id="obEnviar" data-click="enviarOrcamento">'+ic('check')+'Mandar orçamento</button></div></section>';
 }
 function somaOrc(t,fx){
   const n=OB.form.etapas.length,aviso=n<fx.min?'Para este total, use pelo menos '+fx.min+' etapas.':n>fx.max?'Para este total, use no máximo '+fx.max+' etapas.':
@@ -179,10 +179,10 @@ async function retirarOrcamento(id){
 function proporVisita(){
   const amanha=new Date(Date.now()+864e5);amanha.setHours(9,0,0,0);
   const v=new Date(amanha.getTime()-amanha.getTimezoneOffset()*6e4).toISOString().slice(0,16);
-  openModal('<div class="modal-head"><div><h3>Propor visita técnica</h3><p>Você vai medir antes de orçar. O cliente paga antes; se ele contratar você, o valor é abatido da 1ª etapa.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Propor visita técnica</h3><p>Você vai medir antes de orçar. O cliente paga antes; se ele contratar você, o valor é abatido da 1ª etapa.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="grid g2" style="gap:0 16px"><div class="field"><label for="vtValor">Valor (R$ 50 a R$ 100)</label><input class="input" id="vtValor" type="number" min="50" max="100" step="1" value="80"></div>'+
     '<div class="field"><label for="vtData">Dia e hora</label><input class="input" id="vtData" type="datetime-local" value="'+v+'"></div></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="enviarVisita()">'+ic('check')+'Propor</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="enviarVisita">'+ic('check')+'Propor</button></div>');
 }
 async function enviarVisita(){
   try{await apiJSON('/api/obras/'+encodeURIComponent(OB.id)+'/visitas','POST',{valor:Number($('#vtValor').value),data:new Date($('#vtData').value).getTime()},'Não foi possível propor.');closeModal();toast('Visita proposta ao cliente.','ok');recarregarObra();}
@@ -200,39 +200,39 @@ function obraContratada(d,o,cliente){
   const g=d.garantia;
   const garantia=!g?'':'<section class="obra-bloco"><div class="inicio-cab"><h2 class="sub">Garantia</h2><span class="tag '+(g.status==='retida'?'tag-info':g.status==='defeito'?'tag-warn':'tag-ok')+'">'+({retida:'Retida',defeito:'Defeito em análise',liberada:'Liberada',decidida:'Decidida pela equipe'})[g.status]+'</span></div>'+
     '<p class="t2">'+money(g.valor)+' (8% da obra) '+(g.status==='retida'?'ficam com a TaskGO até '+dataHora(g.ate)+'. '+(cliente?'Se aparecer um defeito até lá, avise.':'Sem defeito relatado, caem na sua carteira.'):g.status==='defeito'?'retidos: o cliente relatou "'+esc(g.defeito||'')+'". A equipe decide.':'.')+'</p>'+
-    (cliente&&g.status==='retida'&&g.ate>Date.now()?'<button class="btn btn-ghost btn-sm" onclick="relatarDefeito()">'+ic('flag')+'Relatar defeito</button>':'')+'</section>';
+    (cliente&&g.status==='retida'&&g.ate>Date.now()?'<button class="btn btn-ghost btn-sm" data-click="relatarDefeito">'+ic('flag')+'Relatar defeito</button>':'')+'</section>';
   return revisao+
     (d.direto&&cliente&&Number(d.aPagar)>0?'<section class="card obra-apagar">'+blocoChavePix(o.id,'Pague')+'</section>':'')+
     '<section class="obra-resumo"><div><span>Total</span><b>'+money(o.price||orc.total)+'</b></div><div><span>Etapas</span><b>'+feitas+' de '+ets.length+'</b></div>'+
     '<div><span>'+(cliente?'Você pagou':'Cliente pagou')+'</span><b>'+money(pago)+'</b></div><div><span>Término previsto</span><b>'+dataCurta(orc.previsaoFim)+'</b></div></section>'+
-    (orc.contrato?'<p class="hint"><button type="button" class="link-btn" onclick="verContrato(\''+esc(orc.id)+'\')">Ver contrato</button> · aceito pelas duas partes</p>':'')+
+    (orc.contrato?'<p class="hint"><button type="button" class="link-btn" data-click="verContrato" data-args="'+esc(JSON.stringify([orc.id]))+'">Ver contrato</button> · aceito pelas duas partes</p>':'')+
     '<section class="obra-bloco" aria-labelledby="obraEtapas"><div class="inicio-cab"><h2 class="sub" id="obraEtapas">Etapas</h2></div><ol class="obra-etapas">'+ets.map(e=>linhaEtapa(e,cliente,prox,orc,d)).join('')+'</ol></section>'+
     garantia+blocoAditivos(d,cliente)+blocoDiario(d,cliente,o)+
-    (o.status&&!['cancelado','concluido'].includes(o.status)?'<div class="obra-rodape"><a class="btn btn-ghost btn-sm" href="#/app/mensagens">'+ic('chat')+'Conversar</a><button class="btn btn-danger btn-sm" onclick="emergencia()">'+ic('phone')+'Emergência</button><button class="btn btn-danger btn-sm" onclick="cancelarObra()">'+ic('x')+'Cancelar obra</button></div>':'')+
+    (o.status&&!['cancelado','concluido'].includes(o.status)?'<div class="obra-rodape"><a class="btn btn-ghost btn-sm" href="#/app/mensagens">'+ic('chat')+'Conversar</a><button class="btn btn-danger btn-sm" data-click="emergencia">'+ic('phone')+'Emergência</button><button class="btn btn-danger btn-sm" data-click="cancelarObra">'+ic('x')+'Cancelar obra</button></div>':'')+
     (liberado?'':'');
 }
 function linhaEtapa(e,cliente,prox,orc,d){
   const aPagarDireto=d.direto&&e.status==='aprovada'&&!e.pagaEm;
-  const st=aPagarDireto?['Aprovada, a pagar','tag-warn']:ST_ETAPA[e.status]||[e.status,'tag-muted'],id=esc(e.id);
+  const st=aPagarDireto?['Aprovada, a pagar','tag-warn']:ST_ETAPA[e.status]||[e.status,'tag-muted'],id=e.id;
   let acoes='';
   if(d.direto){
     const anteriores=(d.etapas||[]).filter(x=>x.ordem<e.ordem),liberada=anteriores.every(x=>x.status==='aprovada'&&x.pagaEm||['cancelada','devolvida'].includes(x.status));
     if(cliente){
-      if(e.status==='entregue')acoes='<button class="btn btn-ghost btn-sm" onclick="problemaEtapa(\''+id+'\')">Tive um problema</button><button class="btn btn-primary btn-sm" onclick="aprovarEtapa(\''+id+'\')">'+ic('check')+'Aprovar</button>';
-      if(e.status==='andamento')acoes='<button class="btn btn-ghost btn-sm" onclick="problemaEtapa(\''+id+'\')">Tive um problema</button>';
+      if(e.status==='entregue')acoes='<button class="btn btn-ghost btn-sm" data-click="problemaEtapa" data-args="'+esc(JSON.stringify([id]))+'">Tive um problema</button><button class="btn btn-primary btn-sm" data-click="aprovarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Aprovar</button>';
+      if(e.status==='andamento')acoes='<button class="btn btn-ghost btn-sm" data-click="problemaEtapa" data-args="'+esc(JSON.stringify([id]))+'">Tive um problema</button>';
     }else{
-      if(e.status==='pendente'&&liberada&&d.revisao!=='pendente'&&d.revisao!=='reprovada')acoes='<button class="btn btn-primary btn-sm" onclick="iniciarEtapa(\''+id+'\')">'+ic('play')+'Começar etapa</button>';
-      if(e.status==='andamento')acoes='<button class="btn btn-primary btn-sm" onclick="entregarEtapa(\''+id+'\')">'+ic('check')+'Etapa pronta</button>';
-      if(aPagarDireto)acoes='<button class="btn btn-primary btn-sm" onclick="acaoEtapa(\''+id+'\',\'recebida\',null,\'Recebimento registrado. A taxa da TaskGO está na Carteira.\')">'+ic('check')+'Recebi '+money(e.aPagar)+'</button>';
+      if(e.status==='pendente'&&liberada&&d.revisao!=='pendente'&&d.revisao!=='reprovada')acoes='<button class="btn btn-primary btn-sm" data-click="iniciarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('play')+'Começar etapa</button>';
+      if(e.status==='andamento')acoes='<button class="btn btn-primary btn-sm" data-click="entregarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Etapa pronta</button>';
+      if(aPagarDireto)acoes='<button class="btn btn-primary btn-sm" data-click="acaoEtapa" data-args="'+esc(JSON.stringify([id,'recebida',null,'Recebimento registrado. A taxa da TaskGO está na Carteira.']))+'">'+ic('check')+'Recebi '+money(e.aPagar)+'</button>';
     }
   }else if(cliente){
-    if(prox&&prox.id===e.id&&d.revisao!=='pendente'&&d.revisao!=='reprovada')acoes='<button class="btn btn-primary btn-sm" onclick="pagarObra(\'etapa\',\''+id+'\','+Number(e.aPagar)+')">'+ic('lock')+'Pagar '+money(e.aPagar)+'</button>';
-    if(e.status==='entregue')acoes='<button class="btn btn-ghost btn-sm" onclick="problemaEtapa(\''+id+'\')">Tive um problema</button><button class="btn btn-primary btn-sm" onclick="aprovarEtapa(\''+id+'\')">'+ic('check')+'Aprovar</button>';
-    if(e.status==='andamento')acoes='<button class="btn btn-ghost btn-sm" onclick="problemaEtapa(\''+id+'\')">Tive um problema</button>';
+    if(prox&&prox.id===e.id&&d.revisao!=='pendente'&&d.revisao!=='reprovada')acoes='<button class="btn btn-primary btn-sm" data-click="pagarObra" data-args="'+esc(JSON.stringify(['etapa',id,Number(e.aPagar)]))+'">'+ic('lock')+'Pagar '+money(e.aPagar)+'</button>';
+    if(e.status==='entregue')acoes='<button class="btn btn-ghost btn-sm" data-click="problemaEtapa" data-args="'+esc(JSON.stringify([id]))+'">Tive um problema</button><button class="btn btn-primary btn-sm" data-click="aprovarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Aprovar</button>';
+    if(e.status==='andamento')acoes='<button class="btn btn-ghost btn-sm" data-click="problemaEtapa" data-args="'+esc(JSON.stringify([id]))+'">Tive um problema</button>';
   }else{
-    if(e.status==='paga')acoes='<button class="btn btn-primary btn-sm" onclick="iniciarEtapa(\''+id+'\')">'+ic('play')+'Começar etapa</button>';
-    if(e.status==='andamento')acoes='<button class="btn btn-primary btn-sm" onclick="entregarEtapa(\''+id+'\')">'+ic('check')+'Etapa pronta</button>';
-    if(['paga','andamento'].includes(e.status)&&orc.material==='incluso'&&!Number(e.materialLiberado))acoes+='<button class="btn btn-ghost btn-sm" onclick="adiantarMaterial(\''+id+'\','+Number(e.pago)+')">'+ic('box')+'Adiantar material</button>';
+    if(e.status==='paga')acoes='<button class="btn btn-primary btn-sm" data-click="iniciarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('play')+'Começar etapa</button>';
+    if(e.status==='andamento')acoes='<button class="btn btn-primary btn-sm" data-click="entregarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Etapa pronta</button>';
+    if(['paga','andamento'].includes(e.status)&&orc.material==='incluso'&&!Number(e.materialLiberado))acoes+='<button class="btn btn-ghost btn-sm" data-click="adiantarMaterial" data-args="'+esc(JSON.stringify([id,Number(e.pago)]))+'">'+ic('box')+'Adiantar material</button>';
   }
   const info=[e.dias+(e.dias==1?' dia':' dias')];
   if(Number(e.desconto)>0)info.push('visita abatida: − '+money(e.desconto));
@@ -252,26 +252,26 @@ async function acaoEtapa(id,acao,corpo,ok){
 function iniciarEtapa(id){acaoEtapa(id,'iniciar',null,'Etapa começou. O cliente foi avisado.');}
 async function aprovarEtapa(id){if(await confirmar({titulo:'Aprovar a etapa?',texto:OB.dados&&OB.dados.direto?'Depois você paga o valor ao profissional por Pix.':'O valor vai para o profissional.',botao:'Aprovar',icone:'checkCircle'}))acaoEtapa(id,'aprovar',null,'Etapa aprovada.');}
 function problemaEtapa(id){
-  openModal('<div class="modal-head"><div><h3>Problema na etapa</h3><p>Só o valor desta etapa fica retido até a equipe decidir. As aprovadas continuam com o profissional.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Problema na etapa</h3><p>Só o valor desta etapa fica retido até a equipe decidir. As aprovadas continuam com o profissional.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="obProb">O que aconteceu?</label><textarea class="textarea" id="obProb" maxlength="1000" placeholder="Ex.: a bancada ficou torta e a pia não encaixa"></textarea></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-danger" onclick="acaoEtapa(\''+esc(id)+'\',\'problema\',{texto:$(\'#obProb\').value},\'Enviado à equipe.\')">Enviar à equipe</button></div>',{onOpen:()=>$('#obProb').focus()});
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-danger" data-click="obEnviarProblema" data-args="'+esc(JSON.stringify([id]))+'">Enviar à equipe</button></div>',{onOpen:()=>$('#obProb').focus()});
 }
 const FOTOS_OBRA={lista:[]};
 function campoFotosObra(max){
-  return '<div class="fotos-grade" id="obFotos">'+FOTOS_OBRA.lista.map((f,i)=>'<div class="foto-item">'+miniatura(f,'Foto '+(i+1))+'<button type="button" class="foto-apagar" aria-label="Tirar foto" onclick="FOTOS_OBRA.lista.splice('+i+',1);$(\'#obFotos\').outerHTML=campoFotosObra('+max+')">'+ic('x')+'</button></div>').join('')+
-    (FOTOS_OBRA.lista.length<max?'<label class="foto-add">'+ic('camera')+'<span>Foto</span><input type="file" accept="image/*" class="leitor" onchange="lerFotoObra(this,'+max+')"></label>':'')+'</div>';
+  return '<div class="fotos-grade" id="obFotos">'+FOTOS_OBRA.lista.map((f,i)=>'<div class="foto-item">'+miniatura(f,'Foto '+(i+1))+'<button type="button" class="foto-apagar" aria-label="Tirar foto" data-click="obFotoTirar" data-args="'+esc(JSON.stringify([i,max]))+'">'+ic('x')+'</button></div>').join('')+
+    (FOTOS_OBRA.lista.length<max?'<label class="foto-add">'+ic('camera')+'<span>Foto</span><input type="file" accept="image/*" class="leitor" data-change="obFotoEscolhida" data-args="'+esc(JSON.stringify([max]))+'" data-com="el"></label>':'')+'</div>';
 }
 async function lerFotoObra(input,max){const f=input.files&&input.files[0];input.value='';if(!f)return;try{FOTOS_OBRA.lista.push(await comprimirFoto(f));$('#obFotos').outerHTML=campoFotosObra(max);}catch(e){toast(e.message,'err');}}
 function entregarEtapa(id){
   FOTOS_OBRA.lista=[];
-  openModal('<div class="modal-head"><div><h3>Etapa pronta</h3><p>Mande de 1 a 6 fotos. O cliente tem 24 horas para aprovar ou relatar um problema; sem resposta, o valor vai para você.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    campoFotosObra(6)+'<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="FOTOS_OBRA.lista.length?acaoEtapa(\''+esc(id)+'\',\'entregar\',{fotos:FOTOS_OBRA.lista},\'Entregue. O cliente foi avisado.\'):toast(\'Mande pelo menos 1 foto.\',\'err\')">'+ic('check')+'Entregar etapa</button></div>');
+  openModal('<div class="modal-head"><div><h3>Etapa pronta</h3><p>Mande de 1 a 6 fotos. O cliente tem 24 horas para aprovar ou relatar um problema; sem resposta, o valor vai para você.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    campoFotosObra(6)+'<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="obEntregarEtapa" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Entregar etapa</button></div>');
 }
 function adiantarMaterial(id,pago){
   FOTOS_OBRA.lista=[];const max=Math.floor(pago*30)/100;
-  openModal('<div class="modal-head"><div><h3>Adiantar material</h3><p>Até '+money(max)+' (30% da etapa) saem agora para a compra do material. Mande a foto da nota.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Adiantar material</h3><p>Até '+money(max)+' (30% da etapa) saem agora para a compra do material. Mande a foto da nota.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="obMatV">Valor (R$)</label><input class="input" id="obMatV" type="number" min="1" max="'+max+'" step="0.01" value="'+max+'"></div>'+campoFotosObra(1)+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="FOTOS_OBRA.lista.length?acaoEtapa(\''+esc(id)+'\',\'material\',{valor:Number($(\'#obMatV\').value),foto:FOTOS_OBRA.lista[0]},\'Adiantamento na sua carteira.\'):toast(\'Mande a foto da nota.\',\'err\')">'+ic('check')+'Adiantar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="obAdiantarMaterial" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Adiantar</button></div>');
 }
 
 /* ---------- Pagamento da etapa ou da visita ---------- */
@@ -283,20 +283,20 @@ async function pagarObra(tipo,id,valor){
 }
 function htmlPagarObra(){
   const p=OB.pag,cs=(PG.cartoes||[]).filter(c=>!c.vencido),saldo=Number(PG.saldo)||0,cartao=p.metodo.startsWith('cartao:');
-  const op=(v,t,dsc,i)=>opcaoPag('obPag',v,p.metodo,t,dsc,i,'OB.pag.metodo=this.value;OB.pag.parcelas=1;$(\'#modal-root .modal\').innerHTML=htmlPagarObra()');
+  const op=(v,t,dsc,i)=>opcaoPag('obPag',v,p.metodo,t,dsc,i,'obPagEscolher');
   const max=p.tipo==='etapa'?Math.max(1,Math.min(12,Math.floor(p.valor/50))):1;
   const juros=Number(OB.dados&&OB.dados.jurosMes)||0.0249;
   const totalCom=n=>{if(n<=6)return p.valor;const f=Math.pow(1+juros,n);return Math.round(p.valor*juros*f/(f-1)*100)/100*n;};
-  return '<div class="modal-head"><div><h3>Pagar '+money(p.valor)+'</h3><p>'+(p.tipo==='semana'?'Semana '+p.id+' do serviço recorrente. Cada vez só vai para o profissional quando você confirmar.':p.tipo==='etapa'?'O valor fica com a TaskGO e só vai para o profissional quando você aprovar a etapa.':'Visita técnica: abatida da 1ª etapa se você contratar este profissional.')+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  return '<div class="modal-head"><div><h3>Pagar '+money(p.valor)+'</h3><p>'+(p.tipo==='semana'?'Semana '+p.id+' do serviço recorrente. Cada vez só vai para o profissional quando você confirmar.':p.tipo==='etapa'?'O valor fica com a TaskGO e só vai para o profissional quando você aprovar a etapa.':'Visita técnica: abatida da 1ª etapa se você contratar este profissional.')+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     faixaTeste()+'<div class="formas" role="radiogroup" aria-label="Forma de pagamento">'+
       (saldo>=p.valor?op('carteira','Carteira TaskGO','Saldo de '+money(saldo),'wallet'):'')+
       cs.map(c=>op('cartao:'+c.id,esc(c.bandeira)+' •••• '+esc(c.final4),textoCartao(c),'card')).join('')+
       op('pix','Pix','Pelo app do banco','pix')+
       (cartaoNaPagina()?op('cartao_novo',cs.length?'Outro cartão de crédito':'Cartão de crédito','Na página segura do Asaas','card')+(p.tipo==='etapa'?op('boleto','Boleto','Compensa em até 3 dias úteis; a etapa começa depois','file'):''):'')+'</div>'+
-    (cartao&&max>1?'<div class="field pag-parcelas"><label for="obParc">Parcelas</label><select class="select" id="obParc" onchange="OB.pag.parcelas=Number(this.value)">'+
+    (cartao&&max>1?'<div class="field pag-parcelas"><label for="obParc">Parcelas</label><select class="select" id="obParc" data-change="obParcelas" data-com="valor">'+
       Array.from({length:max},(_,i)=>{const n=i+1,t=totalCom(n);return '<option value="'+n+'"'+(p.parcelas===n?' selected':'')+'>'+n+'x de '+money(t/n)+(n<=6?(n>1?' sem juros':' à vista'):' · total '+money(t)+' (juros de '+pct(juros)+' ao mês)')+'</option>';}).join('')+'</select></div>':'')+
     '<div id="obPix"></div><p id="obPagErro" class="pag-recusa" role="alert" hidden></p>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" id="obPagar" onclick="confirmarPagarObra()">'+ic('lock')+'Pagar</button></div>';
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" id="obPagar" data-click="confirmarPagarObra">'+ic('lock')+'Pagar</button></div>';
 }
 async function confirmarPagarObra(){
   const p=OB.pag,b=$('#obPagar'),erro=$('#obPagErro');if(b)b.disabled=true;
@@ -308,8 +308,8 @@ async function confirmarPagarObra(){
     if(c.pixCopiaECola){
       $('#obPix').innerHTML='<div class="pag-pix">'+(c.qrCode?'<img class="pag-qr" src="'+esc(c.qrCode)+'" alt="QR code do Pix" width="200" height="200">':'')+
         '<div class="pag-pix-dados"><label class="rotulo-campo" for="obPixCod">Código Pix copia e cola</label><input class="input" id="obPixCod" readonly value="'+esc(c.pixCopiaECola)+'">'+
-        '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText($(\'#obPixCod\').value);toast(\'Copiado\',\'ok\')">'+ic('copy')+'Copiar código</button>'+
-        (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" onclick="apiJSON(\'/api/pagamentos/cobrancas/'+esc(c.id)+'/simular-pix\',\'POST\').catch(e=>toast(erroLegivel(e,\'Falhou\'),\'err\'))">Simular pagamento</button>':'')+'</div>'+
+        '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="obCopiarPix">'+ic('copy')+'Copiar código</button>'+
+        (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" data-click="obSimularPix" data-args="'+esc(JSON.stringify([c.id]))+'">Simular pagamento</button>':'')+'</div>'+
         '<p class="muted" role="status"><span class="pag-ponto"></span> Esperando o pagamento…</p></div></div>';
       if(b)b.hidden=true;esperarCobrancaObra(c.id);
     }
@@ -328,7 +328,7 @@ function esperarCobrancaObra(cid){
 function blocoDiario(d,cliente,o){
   const lista=d.diario||[],aberto=lista.find(x=>!x.saidaEm),ativo=['agendado','em_andamento'].includes(o.status);
   return '<section class="obra-bloco" aria-labelledby="obraDiario"><div class="inicio-cab"><h2 class="sub" id="obraDiario">Diário da obra</h2>'+
-    (!cliente&&ativo?(aberto?'<button class="btn btn-primary btn-sm" onclick="saidaObra()">'+ic('logout')+'Marcar saída</button>':'<button class="btn btn-primary btn-sm" onclick="chegadaObra()">'+ic('mapPin')+'Marcar chegada</button>'):'')+'</div>'+
+    (!cliente&&ativo?(aberto?'<button class="btn btn-primary btn-sm" data-click="saidaObra">'+ic('logout')+'Marcar saída</button>':'<button class="btn btn-primary btn-sm" data-click="chegadaObra">'+ic('mapPin')+'Marcar chegada</button>'):'')+'</div>'+
     (!lista.length?'<div class="inicio-vazio">'+ic('cal')+'<p><b>Nenhum dia registrado.</b> '+(cliente?'Cada dia de trabalho aparece aqui, com a hora de chegada e saída, o que foi feito e uma foto.':'Marque a chegada ao começar e a saída ao terminar, contando o que foi feito.')+'</p></div>':
     '<ul class="obra-diario">'+lista.map(x=>'<li><div class="obra-dia"><b>'+esc(new Date(x.dia+'T12:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))+'</b><small>'+
       new Date(x.chegadaEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+' – '+(x.saidaEm?new Date(x.saidaEm).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'trabalhando')+
@@ -343,9 +343,9 @@ function chegadaObra(){
 }
 function saidaObra(){
   FOTOS_OBRA.lista=[];
-  openModal('<div class="modal-head"><div><h3>Saída de hoje</h3><p>O cliente acompanha a obra por aqui.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Saída de hoje</h3><p>O cliente acompanha a obra por aqui.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="obDia">O que foi feito hoje</label><textarea class="textarea" id="obDia" maxlength="1000" placeholder="Ex.: removi o piso antigo e nivelei o contrapiso"></textarea></div>'+campoFotosObra(1)+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="enviarSaidaObra()">'+ic('check')+'Marcar saída</button></div>',{onOpen:()=>$('#obDia').focus()});
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="enviarSaidaObra">'+ic('check')+'Marcar saída</button></div>',{onOpen:()=>$('#obDia').focus()});
 }
 async function enviarSaidaObra(){
   try{await apiJSON('/api/obras/'+encodeURIComponent(OB.id)+'/diario/saida','POST',{texto:$('#obDia').value,foto:FOTOS_OBRA.lista[0]||null},'Não foi possível marcar.');closeModal();toast('Dia registrado.','ok');recarregarObra();}
@@ -357,18 +357,18 @@ function blocoAditivos(d,cliente){
   const lista=d.aditivos||[],ativo=OB.pedido&&['agendado','em_andamento'].includes(OB.pedido.status);
   if(!lista.length&&(cliente||!ativo))return '';
   return '<section class="obra-bloco" aria-labelledby="obraAdit"><div class="inicio-cab"><h2 class="sub" id="obraAdit">Aditivos</h2>'+
-    (!cliente&&ativo&&!lista.some(a=>a.status==='proposto')?'<button class="btn btn-ghost btn-sm" onclick="proporAditivo()">'+ic('plus')+'Pedir mais dias ou etapa nova</button>':'')+'</div>'+
+    (!cliente&&ativo&&!lista.some(a=>a.status==='proposto')?'<button class="btn btn-ghost btn-sm" data-click="proporAditivo">'+ic('plus')+'Pedir mais dias ou etapa nova</button>':'')+'</div>'+
     (lista.length?'<ul class="obra-linhas">'+lista.map(a=>'<li><div><b>'+(a.tipo==='etapa'?'Etapa nova: '+esc(a.nome)+' · '+money(a.valor)+' · ':'')+a.dias+(a.dias==1?' dia a mais':' dias a mais')+'</b><small>'+esc(a.motivo)+' · '+({proposto:'esperando o cliente',aceito:'aceito',recusado:'recusado'})[a.status]+'</small></div>'+
-      (cliente&&a.status==='proposto'?'<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="responderAditivo(\''+esc(a.id)+'\',\'recusar\')">Recusar</button><button class="btn btn-primary btn-sm" onclick="responderAditivo(\''+esc(a.id)+'\',\'aceitar\')">'+ic('check')+'Aceitar</button></div>':'')+'</li>').join('')+'</ul>':
+      (cliente&&a.status==='proposto'?'<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="responderAditivo" data-args="'+esc(JSON.stringify([a.id,'recusar']))+'">Recusar</button><button class="btn btn-primary btn-sm" data-click="responderAditivo" data-args="'+esc(JSON.stringify([a.id,'aceitar']))+'">'+ic('check')+'Aceitar</button></div>':'')+'</li>').join('')+'</ul>':
      '<p class="muted">Atraso ou trabalho que não estava no orçamento vira um aditivo que o cliente aceita ou recusa.</p>')+'</section>';
 }
 function proporAditivo(){
-  openModal('<div class="modal-head"><div><h3>Pedir aditivo</h3><p>O cliente aceita ou recusa. Aceito, a agenda e o prazo são atualizados.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<div class="formas" role="radiogroup" aria-label="Tipo de aditivo">'+opcaoPag('adTipo','dias','dias','Mais dias','Mesmo valor, prazo maior','clock','$(\'#adEtapa\').hidden=true;marcarForma(this)')+opcaoPag('adTipo','etapa','dias','Etapa nova','Trabalho fora do orçamento, com valor','plus','$(\'#adEtapa\').hidden=false;marcarForma(this)')+'</div>'+
+  openModal('<div class="modal-head"><div><h3>Pedir aditivo</h3><p>O cliente aceita ou recusa. Aceito, a agenda e o prazo são atualizados.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<div class="formas" role="radiogroup" aria-label="Tipo de aditivo">'+opcaoPag('adTipo','dias','dias','Mais dias','Mesmo valor, prazo maior','clock','adEtapaEsconder')+opcaoPag('adTipo','etapa','dias','Etapa nova','Trabalho fora do orçamento, com valor','plus','adEtapaMostrar')+'</div>'+
     '<div id="adEtapa" hidden><div class="grid g2" style="gap:0 16px"><div class="field"><label for="adNome">Nome da etapa</label><input class="input" id="adNome" maxlength="120"></div><div class="field"><label for="adValor">Valor (R$)</label><input class="input" id="adValor" type="number" min="1" step="0.01"></div></div></div>'+
     '<div class="field"><label for="adDias">Dias a mais</label><input class="input" id="adDias" type="number" min="1" max="60" value="1"></div>'+
     '<div class="field"><label for="adMotivo">Motivo</label><textarea class="textarea" id="adMotivo" maxlength="1000" placeholder="Ex.: o contrapiso precisou secar mais dois dias"></textarea></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="enviarAditivo()">'+ic('check')+'Enviar ao cliente</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="enviarAditivo">'+ic('check')+'Enviar ao cliente</button></div>');
 }
 async function enviarAditivo(){
   const tipo=document.querySelector('input[name="adTipo"]:checked').value;
@@ -381,9 +381,9 @@ async function responderAditivo(id,r){
 
 /* ---------- Garantia e cancelamento ---------- */
 function relatarDefeito(){
-  openModal('<div class="modal-head"><div><h3>Relatar defeito</h3><p>A garantia fica retida até a equipe decidir. Combine o conserto pela conversa.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Relatar defeito</h3><p>A garantia fica retida até a equipe decidir. Combine o conserto pela conversa.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="obDef">O que apareceu?</label><textarea class="textarea" id="obDef" maxlength="1000" placeholder="Ex.: duas peças do piso soltaram na entrada"></textarea></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-danger" onclick="enviarDefeito()">Enviar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-danger" data-click="enviarDefeito">Enviar</button></div>');
 }
 async function enviarDefeito(){try{await apiJSON('/api/obras/'+encodeURIComponent(OB.id)+'/defeito','POST',{texto:$('#obDef').value},'Não foi possível enviar.');closeModal();toast('Enviado à equipe.','ok');recarregarObra();}catch(e){toast(erroLegivel(e,'Não foi possível enviar.'),'err');}}
 async function cancelarObra(){
@@ -402,13 +402,13 @@ function filaObras(){
   return '<section class="card"><h2 class="sub admin-ttl">Obras ('+obrasFila.length+')</h2><ul class="lista-painel fila-obras">'+obrasFila.map(o=>'<li><div class="grow"><b>'+esc(o.servico)+' · '+money(o.total)+' · '+({etapa:'Etapa para decidir',revisao:'Conferir antes da 1ª etapa',garantia:'Defeito na garantia'})[o.motivo]+'</b>'+
     '<small class="muted">'+esc(o.cliente)+' · '+esc(o.profissional||'')+' · '+esc(o.id)+'</small>'+
     (o.motivo==='revisao'&&o.orcamento?'<ol class="orc-etapas">'+o.orcamento.etapas.map((e,i)=>'<li><span class="orc-n">'+(i+1)+'</span><div><b>'+esc(e.nome)+'</b><small>'+e.dias+' dia(s)</small></div><span class="orc-v">'+money(e.valor)+'</span></li>').join('')+'</ol>'+
-      '<div class="obra-acoes"><button class="btn btn-danger btn-sm" onclick="revisarObra(\''+esc(o.id)+'\',false)">Reprovar</button><button class="btn btn-primary btn-sm" onclick="revisarObra(\''+esc(o.id)+'\',true)">'+ic('check')+'Aprovar</button></div>':'')+
+      '<div class="obra-acoes"><button class="btn btn-danger btn-sm" data-click="revisarObra" data-args="'+esc(JSON.stringify([o.id,false]))+'">Reprovar</button><button class="btn btn-primary btn-sm" data-click="revisarObra" data-args="'+esc(JSON.stringify([o.id,true]))+'">'+ic('check')+'Aprovar</button></div>':'')+
     (o.motivo==='etapa'?o.etapas.filter(e=>['problema','mediacao'].includes(e.status)).map(e=>'<div class="fila-etapa"><p><b>Etapa '+e.ordem+': '+esc(e.nome)+'</b> · retido '+money(Number(e.pago)-Number(e.liberado)-Number(e.devolvido))+(e.problema?' · "'+esc(e.problema)+'"':' · obra cancelada no meio')+'</p>'+
       ((e.fotos||[]).length?'<div class="fotos-grade">'+e.fotos.map(f=>miniatura(urlFotoPedido(f),'Etapa')).join('')+'</div>':'')+
       '<div class="obra-acoes"><label class="rotulo-campo" for="dec'+esc(e.id)+'">Ao profissional (R$)</label><input class="input dec-valor" id="dec'+esc(e.id)+'" type="number" min="0" step="0.01" max="'+(Number(e.pago)-Number(e.liberado)-Number(e.devolvido))+'" value="0">'+
-      '<button class="btn btn-primary btn-sm" onclick="decidirEtapaObra(\''+esc(e.id)+'\')">Decidir</button></div></div>').join('')+
+      '<button class="btn btn-primary btn-sm" data-click="decidirEtapaObra" data-args="'+esc(JSON.stringify([e.id]))+'">Decidir</button></div></div>').join('')+
       (o.diario&&o.diario.length?'<details><summary>Diário ('+o.diario.length+' dias)</summary><ul class="obra-diario">'+o.diario.map(x=>'<li><b>'+esc(x.dia)+'</b> '+esc(x.texto||'')+'</li>').join('')+'</ul></details>':''):'')+
-    (o.motivo==='garantia'&&o.garantia?'<p>Garantia de '+money(o.garantia.valor)+': "'+esc(o.garantia.defeito||'')+'"</p><div class="obra-acoes"><label class="rotulo-campo" for="decG'+esc(o.id)+'">Ao profissional (R$)</label><input class="input dec-valor" id="decG'+esc(o.id)+'" type="number" min="0" step="0.01" max="'+Number(o.garantia.valor)+'" value="0"><button class="btn btn-primary btn-sm" onclick="decidirGarantiaObra(\''+esc(o.id)+'\')">Decidir</button></div>':'')+
+    (o.motivo==='garantia'&&o.garantia?'<p>Garantia de '+money(o.garantia.valor)+': "'+esc(o.garantia.defeito||'')+'"</p><div class="obra-acoes"><label class="rotulo-campo" for="decG'+esc(o.id)+'">Ao profissional (R$)</label><input class="input dec-valor" id="decG'+esc(o.id)+'" type="number" min="0" step="0.01" max="'+Number(o.garantia.valor)+'" value="0"><button class="btn btn-primary btn-sm" data-click="decidirGarantiaObra" data-args="'+esc(JSON.stringify([o.id]))+'">Decidir</button></div>':'')+
     '</div></li>').join('')+'</ul></section>';
 }
 async function revisarObra(id,aprovar){
@@ -429,9 +429,35 @@ function blocoCnpj(){
   if(cnpjPro===null){cnpjPro='';apiJSON('/api/obras/eu/cnpj').then(r=>{cnpjPro=r.cnpj||'';const i=$('#cfgCnpj');if(i)i.value=FORMATO_CHAVE.CNPJ.mascara(cnpjPro);}).catch(()=>{});}
   return '<div class="card" style="margin-top:20px"><h2 class="sub" style="font-size:1.05rem;margin-bottom:6px">CNPJ ou MEI</h2>'+
     '<p class="muted" style="font-size:.88rem;margin-bottom:12px">Com CNPJ cadastrado, você pode orçar obras a partir de R$ 5.000 mesmo sem 10 serviços concluídos.</p>'+
-    '<div class="obra-acoes"><input class="input" id="cfgCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="'+esc(FORMATO_CHAVE.CNPJ.mascara(cnpjPro))+'" oninput="this.value=FORMATO_CHAVE.CNPJ.mascara(this.value)">'+
-    '<button class="btn btn-ghost btn-sm" onclick="salvarCnpj()">'+ic('check')+'Salvar</button></div></div>';
+    '<div class="obra-acoes"><input class="input" id="cfgCnpj" inputmode="numeric" maxlength="18" placeholder="00.000.000/0000-00" value="'+esc(FORMATO_CHAVE.CNPJ.mascara(cnpjPro))+'" data-input="obCnpjMascara">'+
+    '<button class="btn btn-ghost btn-sm" data-click="salvarCnpj">'+ic('check')+'Salvar</button></div></div>';
 }
 async function salvarCnpj(){
   try{const r=await apiJSON('/api/obras/eu/cnpj','PUT',{cnpj:$('#cfgCnpj').value},'Não foi possível salvar.');cnpjPro=r.cnpj;toast(r.cnpj?'CNPJ salvo.':'CNPJ removido.','ok');}catch(e){toast(erroLegivel(e,'Não foi possível salvar.'),'err');}
 }
+acoes({
+  go,emergencia,carregarObra,cancelarObra,verContrato,recusarOrcamento,aceitarOrcamento,confirmarAceiteOrcamento,acaoVisita,pagarObra,retirarOrcamento,novoOrcamento,proporVisita,enviarOrcamento,enviarVisita,relatarDefeito,enviarDefeito,problemaEtapa,aprovarEtapa,iniciarEtapa,entregarEtapa,acaoEtapa,adiantarMaterial,confirmarPagarObra,saidaObra,chegadaObra,enviarSaidaObra,proporAditivo,responderAditivo,enviarAditivo,revisarObra,decidirEtapaObra,decidirGarantiaObra,salvarCnpj,
+  obFormFechar(){OB.form=null;render();},
+  obEtapaNome(i,v){OB.form.etapas[i].nome=v;},
+  obEtapaValor(i,v){OB.form.etapas[i].valor=v;pintarTotalOrc();},
+  obEtapaDias(i,v){OB.form.etapas[i].dias=Number(v);},
+  obEtapaEntrega(i,v){OB.form.etapas[i].entrega=v;},
+  obEtapaTirar(i){OB.form.etapas.splice(i,1);render();},
+  obEtapaNova(){OB.form.etapas.push({nome:'',valor:'',dias:1,entrega:''});render();},
+  obInicio(v){OB.form.inicio=v;},
+  obHoraIni(v){OB.form.hIni=v;},
+  obHoraFim(v){OB.form.hFim=v;},
+  obDiaSemana(n,marcado){OB.form.dias=marcado?[...OB.form.dias,n]:OB.form.dias.filter(x=>x!==n);},
+  obLista(v){OB.form.lista=v;},
+  obObs(v){OB.form.obs=v;},
+  obContrato(v){OB.form.contrato=v;},
+  obEnviarProblema(id){acaoEtapa(id,'problema',{texto:$('#obProb').value},'Enviado à equipe.');},
+  obFotoTirar(i,max){FOTOS_OBRA.lista.splice(i,1);$('#obFotos').outerHTML=campoFotosObra(max);},
+  obFotoEscolhida(max,input){lerFotoObra(input,max);},
+  obEntregarEtapa(id){FOTOS_OBRA.lista.length?acaoEtapa(id,'entregar',{fotos:FOTOS_OBRA.lista},'Entregue. O cliente foi avisado.'):toast('Mande pelo menos 1 foto.','err');},
+  obAdiantarMaterial(id){FOTOS_OBRA.lista.length?acaoEtapa(id,'material',{valor:Number($('#obMatV').value),foto:FOTOS_OBRA.lista[0]},'Adiantamento na sua carteira.'):toast('Mande a foto da nota.','err');},
+  obParcelas(v){OB.pag.parcelas=Number(v);},
+  obCopiarPix(){navigator.clipboard.writeText($('#obPixCod').value);toast('Copiado','ok');},
+  obSimularPix(cid){apiJSON('/api/pagamentos/cobrancas/'+cid+'/simular-pix','POST').catch(e=>toast(erroLegivel(e,'Falhou'),'err'));},
+  obCnpjMascara(){this.value=FORMATO_CHAVE.CNPJ.mascara(this.value);},
+  obMaterialEscolher(){OB.form.material=this.value;render();},obPagEscolher(){OB.pag.metodo=this.value;OB.pag.parcelas=1;$('#modal-root .modal').innerHTML=htmlPagarObra();},adEtapaMostrar(){$('#adEtapa').hidden=false;marcarForma(this);},adEtapaEsconder(){$('#adEtapa').hidden=true;marcarForma(this);}});

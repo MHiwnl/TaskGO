@@ -47,7 +47,7 @@ function secaoCobrancaAutomatica(){
         '<button type="button" class="btn btn-primary btn-sm" data-click="autorizaCartaoNovo">'+ic('plus')+'Cadastrar cartão</button>');
   }else{
     if(!cs.some(c=>c.id===autorizaTaxa.cartao))autorizaTaxa.cartao=(cs.find(c=>c.padrao)||cs[0]).id;
-    corpo='<div class="formas" role="radiogroup" aria-label="Cartão para a taxa">'+cs.map(c=>opcaoPag('taxaCartao',c.id,autorizaTaxa.cartao,nome(c),textoCartao(c),'card','autorizaTaxa.cartao=this.value;marcarForma(this)')).join('')+'</div>'+
+    corpo='<div class="formas" role="radiogroup" aria-label="Cartão para a taxa">'+cs.map(c=>opcaoPag('taxaCartao',c.id,autorizaTaxa.cartao,nome(c),textoCartao(c),'card','taxaCartaoEscolher')).join('')+'</div>'+
       '<label class="check-linha"><input type="checkbox"'+(autorizaTaxa.aceito?' checked':'')+' data-change="autorizaTaxaAceito" data-com="checked"> Autorizo a TaskGO a cobrar neste cartão a taxa de cada serviço que eu receber.</label>'+
       '<button type="button" class="btn btn-primary btn-sm" data-click="autorizaLigarCobranca"'+(autorizaTaxa.salvando?' disabled':'')+'>'+ic('lock')+'Ligar cobrança automática</button>';
   }
@@ -133,3 +133,4 @@ function autorizaTaxaAceito(marcado){autorizaTaxa.aceito=marcado;}
 function autorizaLigarCobranca(){definirCobrancaAutomatica(autorizaTaxa.cartao);}
 function relatorioMudarMes(v){RELATORIO.mes=v;RELATORIO.lista=null;RELATORIO.erro='';render();}
 acoes({resgateEditarChave,salvarChavePix:(...a)=>salvarChavePix(...a),trocarTipoChave,definirCobrancaAutomatica,autorizaCartaoNovo,autorizaTaxaAceito,autorizaLigarCobranca,relatorioMudarMes,baixarRelatorio,baixarRecibo});
+acoes({taxaCartaoEscolher(){autorizaTaxa.cartao=this.value;marcarForma(this);}});

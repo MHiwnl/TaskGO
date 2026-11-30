@@ -20,12 +20,12 @@ function secaoEnderecos(){
   const lista=listaEnderecos();
   return '<div class="card" style="margin-top:20px"><div class="enderecos-topo"><div><h2 class="sub" style="font-size:1.05rem">Endereços</h2>'+
     '<p class="muted" style="font-size:.88rem;margin-top:4px">Salve onde você costuma precisar de atendimento. Ao contratar, é só escolher.</p></div>'+
-    '<button type="button" class="btn btn-ghost btn-sm" onclick="abrirEditorEndereco()">'+ic('plus')+' Adicionar endereço</button></div>'+
+    '<button type="button" class="btn btn-ghost btn-sm" data-click="abrirEditorEndereco">'+ic('plus')+' Adicionar endereço</button></div>'+
     (lista.length?'<ul class="enderecos">'+lista.map(e=>'<li class="endereco'+(e.principal?' principal':'')+'">'+ic(e.apelido&&/casa/i.test(e.apelido)?'home':'mapPin')+
       '<div class="grow"><b>'+esc(e.apelido||'Endereço')+(e.principal?' <span class="tag tag-info">Principal</span>':'')+'</b><span>'+esc(linhaEndereco(e))+'</span></div>'+
-      '<div class="endereco-acoes">'+(!e.principal?'<button type="button" class="btn btn-ghost btn-sm" onclick="definirEnderecoPrincipal(\''+e.id+'\')">Tornar principal</button>':'')+
-      '<button type="button" class="icon-btn" aria-label="Editar '+esc(e.apelido||'endereço')+'" onclick="abrirEditorEndereco(\''+e.id+'\')">'+ic('edit')+'</button>'+
-      '<button type="button" class="icon-btn" aria-label="Excluir '+esc(e.apelido||'endereço')+'" onclick="excluirEndereco(\''+e.id+'\')">'+ic('trash')+'</button></div></li>').join('')+'</ul>'
+      '<div class="endereco-acoes">'+(!e.principal?'<button type="button" class="btn btn-ghost btn-sm" data-click="definirEnderecoPrincipal" data-args="'+esc(JSON.stringify([e.id]))+'">Tornar principal</button>':'')+
+      '<button type="button" class="icon-btn" aria-label="Editar '+esc(e.apelido||'endereço')+'" data-click="abrirEditorEndereco" data-args="'+esc(JSON.stringify([e.id]))+'">'+ic('edit')+'</button>'+
+      '<button type="button" class="icon-btn" aria-label="Excluir '+esc(e.apelido||'endereço')+'" data-click="excluirEndereco" data-args="'+esc(JSON.stringify([e.id]))+'">'+ic('trash')+'</button></div></li>').join('')+'</ul>'
       :'<div class="emptystate" style="padding:24px 0">'+ic('mapPin')+'<b>Nenhum endereço salvo</b><p style="margin-top:6px">Adicione sua casa ou trabalho para contratar mais rápido.</p></div>')+
   '</div>';
 }
@@ -33,12 +33,12 @@ function abrirEditorEndereco(id){
   const atual=listaEnderecos().find(e=>e.id===id)||{};
   const antigo=atual.id==='antigo';
   const campo=(nome,rotulo,valor,extra)=>'<div class="field"><label for="end-'+nome+'">'+rotulo+'</label><input class="input" id="end-'+nome+'" name="'+nome+'" value="'+esc(valor||'')+'" '+(extra||'')+'></div>';
-  openModal('<div class="modal-head"><div><h3>'+(id?'Editar endereço':'Novo endereço')+'</h3><p>'+(antigo?'Separe o endereço antigo em campos para usar ao contratar.':'Os campos com * são obrigatórios.')+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<form onsubmit="salvarEndereco(event,\''+(id||'')+'\')" novalidate>'+
+  openModal('<div class="modal-head"><div><h3>'+(id?'Editar endereço':'Novo endereço')+'</h3><p>'+(antigo?'Separe o endereço antigo em campos para usar ao contratar.':'Os campos com * são obrigatórios.')+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<form data-submit="salvarEnderecoForm" data-args="'+esc(JSON.stringify([id||'']))+'" data-com="ev" novalidate>'+
     campo('apelido','Nome do endereço *',antigo?'Casa':atual.apelido,'required maxlength="40" list="end-apelidos" placeholder="Casa, Trabalho..."')+
     '<datalist id="end-apelidos"><option value="Casa"><option value="Trabalho"><option value="Casa dos pais"></datalist>'+
     (antigo?'<p class="hint" style="margin:-8px 0 16px">Antes: '+esc(atual.texto)+'</p>':'')+
-    '<div class="grid g2" style="gap:0 16px">'+campo('cep','CEP',atual.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000" aria-describedby="end-cep-status" oninput="this.value=maskCEP(this.value);buscarCEP(this.value)"')+
+    '<div class="grid g2" style="gap:0 16px">'+campo('cep','CEP',atual.cep,'inputmode="numeric" maxlength="9" placeholder="00000-000" aria-describedby="end-cep-status" data-input="cepDigitado"')+
     campo('numero','Número *',atual.numero,'required maxlength="10" placeholder="Ex.: 120"')+'</div>'+
     '<p class="hint" id="end-cep-status" aria-live="polite" style="margin:-8px 0 16px">Digite o CEP para preencher rua, bairro e cidade.</p>'+
     campo('rua','Rua *',atual.rua,'required maxlength="120" autocomplete="address-line1"')+
@@ -85,12 +85,12 @@ function escolherEnderecoContratar(id){
 }
 function campoEnderecoContratar(){
   const lista=listaEnderecos();
-  if(!lista.length)return '<div class="field"><label for="wAddr">Endereço do atendimento</label><input class="input" id="wAddr" placeholder="Rua, número, bairro, cidade" value="'+esc(W.addr||'')+'" oninput="W.addr=this.value;enderecoMudou()"><div class="hint">Dica: salve seus endereços no <a class="lp-auth-link" href="#/painel">Perfil</a> para escolher aqui da próxima vez.</div></div>';
+  if(!lista.length)return '<div class="field"><label for="wAddr">Endereço do atendimento</label><input class="input" id="wAddr" placeholder="Rua, número, bairro, cidade" value="'+esc(W.addr||'')+'" data-input="digitarEnderecoContratar"><div class="hint">Dica: salve seus endereços no <a class="lp-auth-link" href="#/painel">Perfil</a> para escolher aqui da próxima vez.</div></div>';
   if(!W.addrId){const p=enderecoPrincipal();W.addrId=p.id;W.addr=linhaEndereco(p);W.lat=null;W.lng=null;W.geoEstado='';}
   return '<fieldset class="field enderecos-escolha"><legend>Endereço do atendimento</legend><div class="formas">'+
-    lista.map(e=>'<label class="forma'+(W.addrId===e.id?' sel':'')+'"><input type="radio" name="wEnd" value="'+e.id+'"'+(W.addrId===e.id?' checked':'')+' onchange="escolherEnderecoContratar(this.value)">'+ic('mapPin')+'<span><b>'+esc(e.apelido||'Endereço')+'</b><small>'+esc(linhaEndereco(e))+'</small></span></label>').join('')+
-    '<label class="forma'+(W.addrId==='outro'?' sel':'')+'"><input type="radio" name="wEnd" value="outro"'+(W.addrId==='outro'?' checked':'')+' onchange="escolherEnderecoContratar(this.value)">'+ic('plus')+'<span><b>Outro endereço</b><small>Digitar só para este pedido</small></span></label></div>'+
-    (W.addrId==='outro'?'<input class="input" id="wAddr" aria-label="Outro endereço" style="margin-top:12px" placeholder="Rua, número, bairro, cidade" value="'+esc(W.addr||'')+'" oninput="W.addr=this.value;enderecoMudou()">':'')+
+    lista.map(e=>'<label class="forma'+(W.addrId===e.id?' sel':'')+'"><input type="radio" name="wEnd" value="'+e.id+'"'+(W.addrId===e.id?' checked':'')+' data-change="escolherEnderecoContratar" data-com="valor">'+ic('mapPin')+'<span><b>'+esc(e.apelido||'Endereço')+'</b><small>'+esc(linhaEndereco(e))+'</small></span></label>').join('')+
+    '<label class="forma'+(W.addrId==='outro'?' sel':'')+'"><input type="radio" name="wEnd" value="outro"'+(W.addrId==='outro'?' checked':'')+' data-change="escolherEnderecoContratar" data-com="valor">'+ic('plus')+'<span><b>Outro endereço</b><small>Digitar só para este pedido</small></span></label></div>'+
+    (W.addrId==='outro'?'<input class="input" id="wAddr" aria-label="Outro endereço" style="margin-top:12px" placeholder="Rua, número, bairro, cidade" value="'+esc(W.addr||'')+'" data-input="digitarEnderecoContratar">':'')+
     '<a class="lp-auth-link" href="#/painel" style="margin-top:8px">Gerenciar endereços no Perfil</a></fieldset>';
 }
 /* Busca do CEP no ViaCEP: preenche rua, bairro, cidade e estado. O CEP digitado é enviado a esse serviço. */
@@ -117,3 +117,6 @@ async function buscarCEP(valor){
     if(status)status.textContent='Não foi possível buscar o CEP agora. Preencha o endereço à mão.';
   }finally{if(controle===buscaCEPAtual)buscaCEPAtual=null;}
 }
+function cepDigitado(){this.value=maskCEP(this.value);buscarCEP(this.value);}
+function digitarEnderecoContratar(){W.addr=this.value;enderecoMudou();}
+acoes({abrirEditorEndereco,definirEnderecoPrincipal,excluirEndereco,closeModal,salvarEnderecoForm:(id,ev)=>salvarEndereco(ev,id),cepDigitado,digitarEnderecoContratar,escolherEnderecoContratar});

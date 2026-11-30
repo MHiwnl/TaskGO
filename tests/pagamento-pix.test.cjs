@@ -20,7 +20,7 @@ function carregar(apiJSON){
     money:v=>'R$ '+Number(v).toFixed(2),
     esc:s=>String(s),
     ic:()=>'',
-    apiJSON,
+    apiJSON,acoes:()=>{},closeModal:()=>{},go:()=>{},
     toast:()=>{},
     erroLegivel:(e,p)=>(e&&e.message)||p,
     setInterval:(fn)=>{ctx.intervalos.push(fn);return ctx.intervalos.length;},
@@ -59,7 +59,7 @@ test('Gerar outro recusado com 409: mensagem de confirmação e botão continua'
   const html=vm.runInContext('painelPix(r)',Object.assign(ctx,{r}));
   assert.match(html,/Estamos confirmando o Pix anterior\. Tente de novo em alguns minutos; se você já pagou, aguarde a confirmação\./);
   assert.match(html,/role="alert"/);
-  assert.match(html,/onclick="gerarPix\(\)"/,'o botão para gerar outro sumiu');
+  assert.match(html,/data-click="gerarPix"/,'o botão para gerar outro sumiu');
 });
 
 test('Pix vencido diz que expirou e que quem já pagou deve aguardar',()=>{

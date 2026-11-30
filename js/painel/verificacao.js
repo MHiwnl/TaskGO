@@ -22,23 +22,23 @@ let verifRecarga=null;
 function painelVerificacaoServico(contexto){
   const v=minhaVerificacao,pedir=contexto==='pedir';
   if(!v||v.status==='erro'){if(!v)setTimeout(carregarMinhaVerificacao,0);
-    return '<div class="card verif-servico" id="verifServico">'+(v?'<p class="pag-recusa" role="alert">'+ic('x')+'Não foi possível carregar a sua verificação.</p><button class="btn btn-ghost" onclick="minhaVerificacao=null;render()">'+ic('refresh')+'Tentar de novo</button>':'<p class="muted" role="status">Carregando...</p>')+'</div>';}
+    return '<div class="card verif-servico" id="verifServico">'+(v?'<p class="pag-recusa" role="alert">'+ic('x')+'Não foi possível carregar a sua verificação.</p><button class="btn btn-ghost" data-click="tentarVerificacaoDeNovo">'+ic('refresh')+'Tentar de novo</button>':'<p class="muted" role="status">Carregando...</p>')+'</div>';}
   const para=pedir?'fazer pedidos':'receber oportunidades';
   let h;
   if(v.status==='pendente'){
     clearTimeout(verifRecarga);verifRecarga=setTimeout(()=>{if(document.getElementById('verifServico'))carregarMinhaVerificacao();},30000);
     h='<div class="verif-servico-cab">'+ic('clock')+'<h2 class="sub">Verificação em análise</h2></div>'+
       '<p class="t2">A equipe está conferindo seu documento e sua selfie. Quando aprovar, você já pode '+para+'. Você recebe um aviso.</p>'+
-      '<button class="btn btn-ghost" onclick="carregarMinhaVerificacao()">'+ic('refresh')+'Atualizar</button>';
+      '<button class="btn btn-ghost" data-click="carregarMinhaVerificacao">'+ic('refresh')+'Atualizar</button>';
   }else if(v.status==='recusada'){
     h='<div class="verif-servico-cab recusada">'+ic('x')+'<h2 class="sub">Verificação recusada</h2></div>'+
       '<dl class="verif-recusa"><div><dt>Motivo</dt><dd>'+esc(v.motivo||'Não informado.')+'</dd></div><div><dt>Como corrigir</dt><dd>'+esc(v.correcao||'Envie fotos nítidas do documento e uma selfie de frente.')+'</dd></div></dl>'+
-      '<button class="btn btn-primary" onclick="abrirVerificacao()">'+ic('shield')+'Enviar de novo</button>';
+      '<button class="btn btn-primary" data-click="abrirVerificacao">'+ic('shield')+'Enviar de novo</button>';
   }else{
     h='<div class="verif-servico-cab">'+ic('shield')+'<h2 class="sub">Verifique sua identidade para '+para+'</h2></div>'+
       '<ol class="verif-passos">'+[['camera','Foto do documento','RG ou CNH, com a foto e o nome legíveis.'],['user','Selfie','Seu rosto de frente, com boa luz.'],['checkCircle','Análise da equipe','Comparamos os dois e apagamos as imagens depois.']]
         .map(p=>'<li>'+ic(p[0])+'<div><b>'+p[1]+'</b><small>'+p[2]+'</small></div></li>').join('')+'</ol>'+
-      '<button class="btn btn-primary" onclick="abrirVerificacao()">'+ic('shield')+'Verificar identidade</button>';
+      '<button class="btn btn-primary" data-click="abrirVerificacao">'+ic('shield')+'Verificar identidade</button>';
   }
   return '<div class="card verif-servico" id="verifServico">'+h+'</div>';
 }
@@ -51,7 +51,7 @@ function blocoVerificacaoConta(){
   const corpo=v.verificado?seloVerificado(true):
     v.status==='pendente'?'<span class="tag tag-warn">'+ic('clock')+' Verificação em análise</span>':
     '<span class="tag tag-muted">Identidade não verificada</span>'+(v.status==='recusada'&&v.motivo?'<p class="hint" style="margin-top:8px">Recusada: '+esc(v.motivo)+(v.correcao?'. Como corrigir: '+esc(v.correcao):'')+'</p>':'')+
-    '<button class="btn btn-primary btn-sm btn-block" style="margin-top:10px" onclick="abrirVerificacao()">'+ic('shield')+(v.status==='recusada'?'Enviar de novo':'Verificar identidade')+'</button>';
+    '<button class="btn btn-primary btn-sm btn-block" style="margin-top:10px" data-click="abrirVerificacao">'+ic('shield')+(v.status==='recusada'?'Enviar de novo':'Verificar identidade')+'</button>';
   return '<div id="seloConta" style="margin-top:10px">'+corpo+'</div>';
 }
 function abrirVerificacao(){
@@ -60,16 +60,16 @@ function abrirVerificacao(){
 }
 function htmlVerificacao(){
   const campo=(k,rot,dica,capture)=>'<div class="verif-campo"><b>'+rot+'</b><small class="muted">'+dica+'</small>'+
-    (verifEnvio[k]?'<div class="foto-item">'+miniatura(verifEnvio[k],rot)+'<button type="button" class="foto-apagar" aria-label="Trocar" onclick="verifEnvio.'+k+'=null;$(\'.modal\').innerHTML=htmlVerificacao()">'+ic('x')+'</button></div>':
-     '<label class="foto-add">'+ic('camera')+'<span>Escolher</span><input type="file" accept="image/*"'+(capture?' capture="'+capture+'"':'')+' class="leitor" onchange="lerFotoVerificacao(\''+k+'\',this)"></label>')+'</div>';
-  return '<div class="modal-head"><div><h3>Verificar identidade</h3><p>A equipe compara o documento com a selfie. As imagens são apagadas depois da análise.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+    (verifEnvio[k]?'<div class="foto-item">'+miniatura(verifEnvio[k],rot)+'<button type="button" class="foto-apagar" aria-label="Trocar" data-click="trocarFotoVerificacao" data-args="'+esc(JSON.stringify([k]))+'">'+ic('x')+'</button></div>':
+     '<label class="foto-add">'+ic('camera')+'<span>Escolher</span><input type="file" accept="image/*"'+(capture?' capture="'+capture+'"':'')+' class="leitor" data-change="lerFotoVerificacao" data-args="'+esc(JSON.stringify([k]))+'" data-com="el"></label>')+'</div>';
+  return '<div class="modal-head"><div><h3>Verificar identidade</h3><p>A equipe compara o documento com a selfie. As imagens são apagadas depois da análise.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="verif-grade">'+
       campo('frente','Documento: frente','RG ou CNH, com a foto e o nome legíveis.','environment')+
       campo('verso','Documento: verso','Opcional. Mande se o CPF estiver no verso.','environment')+
       campo('selfie','Selfie','Seu rosto de frente, sem óculos escuros nem boné.','user')+
     '</div>'+
     '<p id="verifErro" class="pag-recusa" role="alert" hidden></p>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Cancelar</button><button class="btn btn-primary" id="verifEnviar" onclick="enviarVerificacao()"'+(verifEnvio.frente&&verifEnvio.selfie?'':' disabled')+'>'+ic('shield')+'Enviar para análise</button></div>';
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Cancelar</button><button class="btn btn-primary" id="verifEnviar" data-click="enviarVerificacao"'+(verifEnvio.frente&&verifEnvio.selfie?'':' disabled')+'>'+ic('shield')+'Enviar para análise</button></div>';
 }
 async function lerFotoVerificacao(k,input){
   const f=input.files&&input.files[0];input.value='';if(!f)return;
@@ -99,13 +99,13 @@ function adminVerificacoes(){
     '<div class="verif-admin-cab"><div><b>'+esc(v.nome)+'</b><small class="muted">'+esc(v.email||'')+' · '+(v.tipo==='profissional'?'Profissional':'Cliente')+(v.cpf?' · CPF '+esc(v.cpf):'')+(v.nascimento?' · nasc. '+esc(v.nascimento):'')+'</small></div>'+
     '<small class="muted">Enviada '+dataHora(v.enviadaEm)+'</small></div>'+
     '<div class="verif-fotos">'+miniatura(img(v.id,'frente'),'Documento, frente')+(v.temVerso?miniatura(img(v.id,'verso'),'Documento, verso'):'')+miniatura(img(v.id,'selfie'),'Selfie')+'</div>'+
-    '<div class="pag-acoes"><button class="btn btn-ghost" onclick="recusarVerificacao(\''+esc(v.id)+'\')">Recusar</button><button class="btn btn-primary" onclick="aprovarVerificacao(\''+esc(v.id)+'\')">'+ic('check')+'Aprovar</button></div></section>').join('');
+    '<div class="pag-acoes"><button class="btn btn-ghost" data-click="recusarVerificacao" data-args="'+esc(JSON.stringify([v.id]))+'">Recusar</button><button class="btn btn-primary" data-click="aprovarVerificacao" data-args="'+esc(JSON.stringify([v.id]))+'">'+ic('check')+'Aprovar</button></div></section>').join('');
 }
 /* A data vem do documento, nunca do perfil (que a própria pessoa preenche): o campo abre vazio. */
 function aprovarVerificacao(id){
-  openModal('<div class="modal-head"><div><h3>Aprovar verificação</h3><p>Digite a data de nascimento que está no documento.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Aprovar verificação</h3><p>Digite a data de nascimento que está no documento.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
     '<div class="field"><label for="vNasc">Data de nascimento</label><input class="input" id="vNasc" type="date" required max="'+dataLocalISO(new Date())+'"></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-primary" onclick="confirmarAprovacaoVerificacao(\''+esc(id)+'\')">'+ic('check')+'Aprovar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-primary" data-click="confirmarAprovacaoVerificacao" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'Aprovar</button></div>');
 }
 function confirmarAprovacaoVerificacao(id){
   const n=$('#vNasc').value;
@@ -121,11 +121,11 @@ const MOTIVOS_RECUSA=[
   ['Nome ou CPF diferentes do cadastro','Confira o nome completo e o CPF em Configurações: eles precisam ser iguais aos do documento. Depois, envie de novo.'],
   ['Outro','']];
 function recusarVerificacao(id){
-  openModal('<div class="modal-head"><div><h3>Recusar verificação</h3><p>A pessoa vê o motivo e como corrigir, e pode mandar de novo.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<div class="field"><label for="vMotivoSel">Motivo</label><select class="select" id="vMotivoSel" onchange="trocarMotivoRecusa(this.value)">'+MOTIVOS_RECUSA.map((m,i)=>'<option value="'+i+'">'+esc(m[0])+'</option>').join('')+'</select></div>'+
+  openModal('<div class="modal-head"><div><h3>Recusar verificação</h3><p>A pessoa vê o motivo e como corrigir, e pode mandar de novo.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<div class="field"><label for="vMotivoSel">Motivo</label><select class="select" id="vMotivoSel" data-change="trocarMotivoRecusa" data-com="valor">'+MOTIVOS_RECUSA.map((m,i)=>'<option value="'+i+'">'+esc(m[0])+'</option>').join('')+'</select></div>'+
     '<div class="field" id="vMotivoOutro" hidden><label for="vMotivo">Escreva o motivo</label><input class="input" id="vMotivo" maxlength="300"></div>'+
     '<div class="field"><label for="vCorrecao">Como corrigir</label><textarea class="textarea" id="vCorrecao" maxlength="500">'+esc(MOTIVOS_RECUSA[0][1])+'</textarea></div>'+
-    '<div class="pag-form-acoes"><button class="btn btn-ghost" onclick="closeModal()">Voltar</button><button class="btn btn-danger" onclick="confirmarRecusaVerificacao(\''+esc(id)+'\')">Recusar</button></div>');
+    '<div class="pag-form-acoes"><button class="btn btn-ghost" data-click="closeModal">Voltar</button><button class="btn btn-danger" data-click="confirmarRecusaVerificacao" data-args="'+esc(JSON.stringify([id]))+'">Recusar</button></div>');
 }
 function trocarMotivoRecusa(i){
   const m=MOTIVOS_RECUSA[Number(i)];const outro=m[0]==='Outro';
@@ -146,3 +146,6 @@ async function decidirVerificacao(id,decisao,motivo,correcao,nascimento){
 
 /* aaaa-mm-dd no fuso do aparelho. toISOString() é UTC: em Recife, depois das 21h, já daria o dia seguinte. */
 function dataLocalISO(d){return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);}
+function tentarVerificacaoDeNovo(){minhaVerificacao=null;render();}
+function trocarFotoVerificacao(k){verifEnvio[k]=null;$('.modal').innerHTML=htmlVerificacao();}
+acoes({tentarVerificacaoDeNovo,carregarMinhaVerificacao,abrirVerificacao,trocarFotoVerificacao,lerFotoVerificacao,closeModal,enviarVerificacao,recusarVerificacao,aprovarVerificacao,confirmarAprovacaoVerificacao,trocarMotivoRecusa,confirmarRecusaVerificacao});

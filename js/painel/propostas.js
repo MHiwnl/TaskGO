@@ -31,10 +31,10 @@ function linhaNegociacao(h,pedidoId){
     '<div class="prop-quem">'+(DEMO_MODE?avatar({name:ultima.profissionalNome||'Profissional'},44):fotoPerfil(ultima.profissionalId,ultima.profissionalNome||'Profissional',44))+
       '<div><b>'+esc(ultima.profissionalNome||'Profissional')+'</b><span class="prop-nota">'+(n?stars(nota)+' '+nota.toFixed(1)+' · '+n+(n===1?' avaliação':' avaliações'):'Ainda sem avaliações')+'</span></div></div>'+
     '<div class="prop-valor"><span class="muted">'+(ultima.autor==='cliente'?'Sua contraproposta':'Proposta')+'</span><b>'+money(ultima.valor)+'</b><small>'+esc(PROPOSTA_STATUS[ultima.status]||ultima.status)+'</small></div>'+
-    (pendenteDele?'<div class="prop-acoes"><button class="btn btn-ghost btn-sm" onclick="recusarProposta(\''+esc(pedidoId)+'\',\''+esc(ultima.id)+'\')">Recusar</button>'+
-      '<button class="btn btn-ghost btn-sm" onclick="abrirContraproposta(\''+esc(pedidoId)+'\',\''+esc(ultima.profissionalId)+'\','+ultima.valor+')">Contrapropor</button>'+
-      '<button class="btn btn-grad btn-sm" onclick="aceitarProposta(\''+esc(pedidoId)+'\',\''+esc(ultima.id)+'\')">'+ic('check')+' Aceitar '+money(ultima.valor)+'</button></div>':'')+
-    (pendenteMinha?'<div class="prop-acoes"><button class="btn btn-ghost btn-sm" onclick="retirarProposta(\''+esc(pedidoId)+'\',\''+esc(ultima.id)+'\')">Retirar contraproposta</button></div>':'')+
+    (pendenteDele?'<div class="prop-acoes"><button class="btn btn-ghost btn-sm" data-click="recusarProposta" data-args="'+esc(JSON.stringify([pedidoId,ultima.id]))+'">Recusar</button>'+
+      '<button class="btn btn-ghost btn-sm" data-click="abrirContraproposta" data-args="'+esc(JSON.stringify([pedidoId,ultima.profissionalId,ultima.valor]))+'">Contrapropor</button>'+
+      '<button class="btn btn-grad btn-sm" data-click="aceitarProposta" data-args="'+esc(JSON.stringify([pedidoId,ultima.id]))+'">'+ic('check')+' Aceitar '+money(ultima.valor)+'</button></div>':'')+
+    (pendenteMinha?'<div class="prop-acoes"><button class="btn btn-ghost btn-sm" data-click="retirarProposta" data-args="'+esc(JSON.stringify([pedidoId,ultima.id]))+'">Retirar contraproposta</button></div>':'')+
     historico+'</article>';
 }
 /* Cliente: uma coluna por profissional, com a última proposta dele. Prazo, garantia e material vêm da última proposta
@@ -63,7 +63,7 @@ async function carregarPropostasPedido(pedidoId){
     alvo.innerHTML=grupos.length?(grupos.length>1?tabelaComparar(grupos):'')+grupos.map(h=>linhaNegociacao(h,pedidoId)).join(''):
       '<div class="prop-vazio">'+ic('users')+'<div><b>Nenhuma proposta ainda</b><p class="muted">Seu pedido já está com os profissionais online da categoria. Quando alguém responder, aparece aqui na hora.</p></div></div>';
   }catch(error){
-    alvo.innerHTML='<div class="prop-vazio" role="alert">'+ic('x')+'<div><b>'+esc(erroLegivel(error,'Não foi possível carregar as propostas.'))+'</b><p><button class="btn btn-ghost btn-sm" onclick="carregarPropostasPedido(\''+esc(pedidoId)+'\')">Tentar de novo</button></p></div></div>';
+    alvo.innerHTML='<div class="prop-vazio" role="alert">'+ic('x')+'<div><b>'+esc(erroLegivel(error,'Não foi possível carregar as propostas.'))+'</b><p><button class="btn btn-ghost btn-sm" data-click="carregarPropostasPedido" data-args="'+esc(JSON.stringify([pedidoId]))+'">Tentar de novo</button></p></div></div>';
   }
 }
 async function aceitarProposta(pedidoId,propostaId){
@@ -93,8 +93,8 @@ async function retirarProposta(pedidoId,propostaId){
 /* Mesmo formulário para os dois lados: o cliente contrapropõe a um profissional; o profissional propõe ao cliente. */
 function abrirContraproposta(pedidoId,profissionalId,valorAtual){
   const doPro=me().role==='profissional';
-  openModal('<div class="modal-head"><div><h3>'+(doPro?'Propor outro valor':'Contrapropor')+'</h3><p>'+(doPro?'O cliente recebe na hora e pode aceitar, recusar ou responder com outro valor.':'O profissional recebe na hora e pode aceitar ou recusar.')+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-    '<form onsubmit="event.preventDefault();enviarProposta(\''+esc(pedidoId)+'\','+(profissionalId?'\''+esc(profissionalId)+'\'':'null')+')">'+
+  openModal('<div class="modal-head"><div><h3>'+(doPro?'Propor outro valor':'Contrapropor')+'</h3><p>'+(doPro?'O cliente recebe na hora e pode aceitar, recusar ou responder com outro valor.':'O profissional recebe na hora e pode aceitar ou recusar.')+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+    '<form data-submit="enviarProposta" data-args="'+esc(JSON.stringify([pedidoId,profissionalId?String(profissionalId):null]))+'">'+
     '<div class="oferta" style="margin-bottom:8px"><label for="valorProposta" class="leitor">Valor em reais</label><span class="oferta-moeda" aria-hidden="true">R$</span>'+
     '<input id="valorProposta" class="oferta-campo" type="number" inputmode="numeric" min="1" max="100000" step="5" required value="'+(Number(valorAtual)||'')+'"></div>'+
     (doPro?'<div class="prop-termos">'+
@@ -102,7 +102,7 @@ function abrirContraproposta(pedidoId,profissionalId,valorAtual){
       '<div class="field"><label for="garantiaProposta">Garantia (dias)</label><input class="input" id="garantiaProposta" type="number" inputmode="numeric" min="0" max="365" step="1" required><p class="hint">0 se não oferece garantia.</p></div>'+
       '<fieldset class="prop-material"><legend>Material incluso</legend><label><input type="radio" name="materialProposta" value="sim" required> Sim</label><label><input type="radio" name="materialProposta" value="nao"> Não</label></fieldset></div>':'')+
     '<p class="hint" style="margin-bottom:18px">'+(valorAtual?'Valor atual na mesa: '+money(valorAtual)+'.':'')+' Combinar valores fora da TaskGO não é permitido.</p>'+
-    '<div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost btn-block" onclick="closeModal()">Voltar</button><button class="btn btn-grad btn-block" id="btnEnviarProposta">Enviar proposta</button></div></form>');
+    '<div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost btn-block" data-click="closeModal">Voltar</button><button class="btn btn-grad btn-block" id="btnEnviarProposta">Enviar proposta</button></div></form>');
   setTimeout(()=>{const c=$('#valorProposta');if(c){c.focus();c.select();}},40);
 }
 /* Prazo, garantia e material da proposta do profissional. Devolve null se algum campo está errado (o aviso já sai). */
@@ -139,10 +139,10 @@ async function minhaPropostaAtual(pedidoId){
 }
 function faixaPropostaPro(p,pedidoId){
   if(!p)return '';
-  if(p.status==='pendente'&&p.autor==='profissional')return '<div class="op-proposta">'+ic('clock')+'<span>Você propôs <b>'+money(p.valor)+'</b>. Aguardando o cliente.</span><button class="btn btn-ghost btn-sm" onclick="retirarProposta(\''+esc(pedidoId)+'\',\''+esc(p.id)+'\')">Retirar</button></div>';
+  if(p.status==='pendente'&&p.autor==='profissional')return '<div class="op-proposta">'+ic('clock')+'<span>Você propôs <b>'+money(p.valor)+'</b>. Aguardando o cliente.</span><button class="btn btn-ghost btn-sm" data-click="retirarProposta" data-args="'+esc(JSON.stringify([pedidoId,p.id]))+'">Retirar</button></div>';
   if(p.status==='pendente'&&p.autor==='cliente')return '<div class="op-proposta op-proposta-cliente">'+ic('bell')+'<span>O cliente contrapropôs <b>'+money(p.valor)+'</b>.</span>'+
-    '<button class="btn btn-ghost btn-sm" onclick="recusarProposta(\''+esc(pedidoId)+'\',\''+esc(p.id)+'\');setTimeout(carregarPedidos,300)">Recusar</button>'+
-    '<button class="btn btn-grad btn-sm" onclick="aceitarContrapropostaPro(\''+esc(pedidoId)+'\',\''+esc(p.id)+'\')">Aceitar '+money(p.valor)+'</button></div>';
+    '<button class="btn btn-ghost btn-sm" data-click="recusarPropostaEAtualizar" data-args="'+esc(JSON.stringify([pedidoId,p.id]))+'">Recusar</button>'+
+    '<button class="btn btn-grad btn-sm" data-click="aceitarContrapropostaPro" data-args="'+esc(JSON.stringify([pedidoId,p.id]))+'">Aceitar '+money(p.valor)+'</button></div>';
   if(p.status==='recusada')return '<div class="op-proposta">'+ic('x')+'<span>Sua proposta de '+money(p.valor)+' foi recusada. Você pode aceitar o valor do cliente ou propor outro.</span></div>';
   return '';
 }
@@ -225,3 +225,5 @@ function demoAceitarComoPro(pedidoId,propostaId){
   const op=(S.demoOportunidades||[]).find(x=>x.id===pedidoId);if(op)op.price=p.valor;
   return aceitarPedidoDemo(pedidoId,true);
 }
+function recusarPropostaEAtualizar(pedidoId,propostaId){recusarProposta(pedidoId,propostaId);setTimeout(carregarPedidos,300);}
+acoes({recusarProposta,abrirContraproposta,aceitarProposta,retirarProposta,carregarPropostasPedido,closeModal,enviarProposta,recusarPropostaEAtualizar,aceitarContrapropostaPro});

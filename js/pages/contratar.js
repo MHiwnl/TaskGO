@@ -160,8 +160,8 @@ function wDetalhes(){
   (W.urgency==='agendar'?'<div class="field"><label for="wData">Data e hora desejadas</label><input class="input" id="wData" type="datetime-local" data-change="wData" data-com="valor" value="'+esc(W.date)+'"></div>':'')+
   '</div>'+
   '<fieldset class="field dias-servico"><legend class="rotulo-campo">O serviço leva mais de um dia?</legend><div class="formas" role="radiogroup">'+
-    opcaoPag('wDias','nao',W.maisDeUmDia?'sim':'nao','Não, termina no mesmo dia','Pedido comum','clock','W.maisDeUmDia=false;marcarForma(this)')+
-    opcaoPag('wDias','sim',W.maisDeUmDia?'sim':'nao','Sim, mais de um dia','Vira obra: orçamento em etapas','hammer','W.maisDeUmDia=true;marcarForma(this);sugerirObra(true)')+'</div></fieldset>'+
+    opcaoPag('wDias','nao',W.maisDeUmDia?'sim':'nao','Não, termina no mesmo dia','Pedido comum','clock','wDiasNao')+
+    opcaoPag('wDias','sim',W.maisDeUmDia?'sim':'nao','Sim, mais de um dia','Vira obra: orçamento em etapas','hammer','wDiasSim')+'</div></fieldset>'+
   '<div class="field"><label for="wNotas">Descreva o que você precisa (opcional)</label><textarea class="textarea" id="wNotas" placeholder="'+esc(exemploPedido(W.service))+'" data-input="wNotas" data-com="valor">'+esc(W.notes)+'</textarea>'+
   '<div class="hint">Conte o que acontece, onde e quantas peças ou cômodos. O profissional usa isso para entender o tamanho do serviço.</div></div>'+
   wPerguntas()+campoFotosContratar()+
@@ -462,3 +462,4 @@ async function ajustarLocalizacao(){
 }
 
 acoes({reaproveitadoNao(){W.reaproveitado=false;render()},limparProfissional(){W.proEmail=W.proId='';render()},wVoltar,escolherModo,closeModal,fecharVirarObra(){closeModal();virarObra()},aceitarSugestaoServico,wSet,buscarServico,alternarCategorias,wGo,wNotas:v=>{W.notes=v},wInicio:v=>{W.inicioObra=v},wData:v=>{W.date=v},wResposta,wOferta:v=>{W.oferta=v===''?null:Number(v)},wPasso(n){W.step=n;render()},enviarPedido,usarMinhaPosicao,ajustarLocalizacao});
+acoes({wDiasNao(){W.maisDeUmDia=false;marcarForma(this);},wDiasSim(){W.maisDeUmDia=true;marcarForma(this);sugerirObra(true);}});

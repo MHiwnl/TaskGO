@@ -47,7 +47,7 @@ function dashPlano(){
     '<div class="card"><p class="t2">15% nos serviços comuns, 12% a partir de R$ 1.000, de 12% a 6% nas obras e 10% na ajuda rápida.</p>'+
     '<a class="btn btn-ghost btn-sm" style="margin-top:14px" href="#/planos">Ver todos os preços</a></div>';
   if(DEMO_MODE)return cabecaPlano(null)+'<section class="carteira-bloco"><h2 class="sub">O que muda</h2>'+linhasBeneficios()+'</section>';
-  if(!PLANO.dados){carregarPlano();return dashHead('Plano Pro',PLANO.erro||'Carregando…')+(PLANO.erro?'<button class="btn btn-ghost btn-sm" onclick="PLANO.erro=\'\';carregarPlano(true)">Tentar de novo</button>':'');}
+  if(!PLANO.dados){carregarPlano();return dashHead('Plano Pro',PLANO.erro||'Carregando…')+(PLANO.erro?'<button class="btn btn-ghost btn-sm" data-click="tentarPlanoDeNovo">Tentar de novo</button>':'');}
   const d=PLANO.dados;
   return cabecaPlano(d)+
     '<div class="plano-corpo"><section class="carteira-bloco"><h2 class="sub">O que muda</h2>'+linhasBeneficios()+'</section>'+
@@ -74,10 +74,10 @@ function blocoAssinar(d){
     .concat([['pix','Pix','Você paga a cada mês, pelo app do banco','pix']]);
   if(!opcoes.some(o=>o[0]===PLANO.metodo))PLANO.metodo=opcoes[0][0];
   return '<h2 class="sub">Como pagar</h2>'+faixaTeste()+
-    '<div class="formas" role="radiogroup" aria-label="Como pagar o Plano Pro">'+opcoes.map(o=>opcaoPag('planoMetodo',o[0],PLANO.metodo,o[1],o[2],o[3],'PLANO.metodo=this.value;marcarForma(this)')).join('')+'</div>'+
-    (!cs.length&&!cartaoNaPagina()?'<button type="button" class="link-btn plano-cartao-novo" onclick="novoCartao(c=>{PLANO.metodo=\'cartao:\'+c.id;render();})">'+ic('plus')+'Cadastrar um cartão</button>':'')+
+    '<div class="formas" role="radiogroup" aria-label="Como pagar o Plano Pro">'+opcoes.map(o=>opcaoPag('planoMetodo',o[0],PLANO.metodo,o[1],o[2],o[3],'planoMetodoEscolher')).join('')+'</div>'+
+    (!cs.length&&!cartaoNaPagina()?'<button type="button" class="link-btn plano-cartao-novo" data-click="novoCartaoParaPlano">'+ic('plus')+'Cadastrar um cartão</button>':'')+
     '<p id="planoErro" class="pag-recusa" role="alert" hidden></p>'+
-    '<button class="btn btn-primary btn-lg plano-assinar" onclick="assinarPlano()"'+(PLANO.enviando?' disabled aria-busy="true"':'')+'>'+ic('lock')+(PLANO.enviando?'Assinando…':'Assinar por '+money(PLANO_PRECO))+'</button>';
+    '<button class="btn btn-primary btn-lg plano-assinar" data-click="assinarPlano"'+(PLANO.enviando?' disabled aria-busy="true"':'')+'>'+ic('lock')+(PLANO.enviando?'Assinando…':'Assinar por '+money(PLANO_PRECO))+'</button>';
 }
 function corpoMetodo(m){return m.startsWith('cartao:')?{forma:'cartao',metodo:'cartao',cartaoId:m.slice(7)}:m==='cartao_novo'?{forma:'cartao',metodo:'cartao_novo'}:{forma:'pix',metodo:'pix'};}
 async function assinarPlano(){
@@ -101,8 +101,8 @@ function blocoPixPlano(c){
   esperarPlano(c.id);
   return '<div class="pag-pix">'+(c.qrCode?'<img class="pag-qr" src="'+esc(c.qrCode)+'" alt="QR code do Pix de '+esc(money(c.valor))+'" width="200" height="200">':'')+
     '<div class="pag-pix-dados"><p class="plano-pix-valor">'+money(c.valor)+'</p><label class="rotulo-campo" for="planoPixCod">Código Pix copia e cola</label><input class="input" id="planoPixCod" readonly value="'+esc(c.pixCopiaECola)+'">'+
-    '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="navigator.clipboard.writeText($(\'#planoPixCod\').value);toast(\'Copiado\',\'ok\')">'+ic('copy')+'Copiar código</button>'+
-    (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" onclick="apiJSON(\'/api/pagamentos/cobrancas/'+esc(c.id)+'/simular-pix\',\'POST\').then(()=>carregarPlano(true)).catch(e=>toast(erroLegivel(e,\'Falhou\'),\'err\'))">Simular pagamento</button>':'')+'</div>'+
+    '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="copiarCodigoPlano">'+ic('copy')+'Copiar código</button>'+
+    (pagamentoTeste()?'<button class="btn btn-ghost btn-sm" data-click="simularPixPlano" data-args="'+esc(JSON.stringify([c.id]))+'">Simular pagamento</button>':'')+'</div>'+
     '<p class="pag-espera"><span class="pag-ponto" aria-hidden="true"></span><span><span role="status">Esperando o pagamento</span> · <span class="plano-prazo">expira em <b class="plano-expira" data-fim="'+Number(c.expiraEm)+'">'+tempoRestante(c.expiraEm)+'</b></span></span></p></div></div>';
 }
 /* Confere a cobrança a cada 5 s por até 1 hora (o prazo do Pix). O servidor também confere sozinho, com a tela fechada. */
@@ -132,11 +132,11 @@ function blocoAssinatura(d){
     (PLANO.trocando?blocoTrocarForma(d):'')+
     '<p id="planoErro" class="pag-recusa" role="alert" hidden></p>'+
     '<div class="obra-acoes plano-acoes">'+
-      (cancelada?'<button class="btn btn-primary" onclick="voltarRenovar()"'+(PLANO.enviando?' disabled':'')+'>'+ic('refresh')+'Voltar a renovar</button>':
-        (d.forma==='pix'&&d.podePagar&&!pixAberto?'<button class="btn btn-primary" onclick="pagarMesPlano()"'+(PLANO.enviando?' disabled':'')+'>'+ic('pix')+'Pagar o próximo mês</button>':'')+
-        (PLANO.trocando?'':'<button class="btn btn-ghost" onclick="PLANO.trocando=true;PLANO.metodo=null;render()">'+ic('card')+'Trocar forma de pagamento</button>')+
-        '<button class="btn btn-danger" onclick="cancelarPlano()"'+(PLANO.enviando?' disabled':'')+'>Cancelar renovação</button>')+
-    (d.desistirAte?'<button class="btn btn-ghost" onclick="desistirPlano()"'+(PLANO.enviando?' disabled':'')+'>Desistir e receber o valor de volta (até '+dataCurta(d.desistirAte)+')</button>':'')+
+      (cancelada?'<button class="btn btn-primary" data-click="voltarRenovar"'+(PLANO.enviando?' disabled':'')+'>'+ic('refresh')+'Voltar a renovar</button>':
+        (d.forma==='pix'&&d.podePagar&&!pixAberto?'<button class="btn btn-primary" data-click="pagarMesPlano"'+(PLANO.enviando?' disabled':'')+'>'+ic('pix')+'Pagar o próximo mês</button>':'')+
+        (PLANO.trocando?'':'<button class="btn btn-ghost" data-click="trocarFormaPlano">'+ic('card')+'Trocar forma de pagamento</button>')+
+        '<button class="btn btn-danger" data-click="cancelarPlano"'+(PLANO.enviando?' disabled':'')+'>Cancelar renovação</button>')+
+    (d.desistirAte?'<button class="btn btn-ghost" data-click="desistirPlano"'+(PLANO.enviando?' disabled':'')+'>Desistir e receber o valor de volta (até '+dataCurta(d.desistirAte)+')</button>':'')+
     '</div>';
 }
 function blocoTrocarForma(d){
@@ -146,9 +146,9 @@ function blocoTrocarForma(d){
   const atual=d.forma==='pix'?'pix':'cartao:'+d.cartaoId;
   if(!opcoes.some(o=>o[0]===PLANO.metodo))PLANO.metodo=opcoes.some(o=>o[0]===atual)?atual:opcoes[0][0];
   return '<h3 class="plano-sub">Como renovar</h3><div class="formas" role="radiogroup" aria-label="Como renovar o Plano Pro">'+
-    opcoes.map(o=>opcaoPag('planoForma',o[0],PLANO.metodo,o[1],o[2],o[3],'PLANO.metodo=this.value;marcarForma(this)')).join('')+'</div>'+
-    (!cs.length&&!cartaoNaPagina()?'<button type="button" class="link-btn plano-cartao-novo" onclick="novoCartao(c=>{PLANO.metodo=\'cartao:\'+c.id;render();})">'+ic('plus')+'Cadastrar um cartão</button>':'')+
-    '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" onclick="PLANO.trocando=false;render()">Voltar</button><button class="btn btn-primary btn-sm" onclick="salvarFormaPlano()">'+ic('check')+'Salvar</button></div>';
+    opcoes.map(o=>opcaoPag('planoForma',o[0],PLANO.metodo,o[1],o[2],o[3],'planoMetodoEscolher')).join('')+'</div>'+
+    (!cs.length&&!cartaoNaPagina()?'<button type="button" class="link-btn plano-cartao-novo" data-click="novoCartaoParaPlano">'+ic('plus')+'Cadastrar um cartão</button>':'')+
+    '<div class="obra-acoes"><button class="btn btn-ghost btn-sm" data-click="fecharTrocaPlano">Voltar</button><button class="btn btn-primary btn-sm" data-click="salvarFormaPlano">'+ic('check')+'Salvar</button></div>';
 }
 async function salvarFormaPlano(){
   const m=corpoMetodo(PLANO.metodo);
@@ -208,3 +208,10 @@ setInterval(()=>{
   });
 },1000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&PLANO.dados&&PLANO.dados.cobranca)carregarPlano(true);});
+function tentarPlanoDeNovo(){PLANO.erro='';carregarPlano(true);}
+function novoCartaoParaPlano(){novoCartao(c=>{PLANO.metodo='cartao:'+c.id;render();});}
+function copiarCodigoPlano(){navigator.clipboard.writeText($('#planoPixCod').value);toast('Copiado','ok');}
+function simularPixPlano(id){apiJSON('/api/pagamentos/cobrancas/'+id+'/simular-pix','POST').then(()=>carregarPlano(true)).catch(e=>toast(erroLegivel(e,'Falhou'),'err'));}
+function trocarFormaPlano(){PLANO.trocando=true;PLANO.metodo=null;render();}
+function fecharTrocaPlano(){PLANO.trocando=false;render();}
+acoes({planoMetodoEscolher(){PLANO.metodo=this.value;marcarForma(this);},tentarPlanoDeNovo,novoCartaoParaPlano,assinarPlano,copiarCodigoPlano,simularPixPlano,voltarRenovar,pagarMesPlano,trocarFormaPlano,cancelarPlano,desistirPlano,fecharTrocaPlano,salvarFormaPlano});

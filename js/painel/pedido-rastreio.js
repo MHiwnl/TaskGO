@@ -29,7 +29,7 @@ function dashPedido(id){
   const rec=!!(o.recorrente&&o.recorrente.vezes);
   const pendente=o.confirmacaoCliente==='pendente'&&(o.status==='a_caminho'||rec&&o.status==='agendado');
   const live=o.status==='a_caminho'&&!pendente;
-  return '<button type="button" class="btn-voltar" style="margin-bottom:18px" onclick="go(\'/app/pedidos\')">'+ic('arrowLeft')+'<span>'+(isPro?'Atendimentos':'Meus pedidos')+'</span></button>'+
+  return '<button type="button" class="btn-voltar" style="margin-bottom:18px" data-click="go" data-args="'+esc(JSON.stringify(['/app/pedidos']))+'">'+ic('arrowLeft')+'<span>'+(isPro?'Atendimentos':'Meus pedidos')+'</span></button>'+
   dashHead(s.n,'Criado em '+dt(o.created),stTag(o.status))+
   (pendente?(isPro?
     '<div class="card espera-confirmar">'+ic('clock')+'<div><b>Esperando '+esc(cli.name.split(' ')[0])+' confirmar você</b><p class="muted">O cliente está vendo o seu perfil. Quando ele confirmar, o endereço e o telefone aparecem aqui e você já pode sair. Se ele recusar, o pedido some daqui sem punição.</p></div></div>'
@@ -44,7 +44,7 @@ function dashPedido(id){
       '<span class="muted">'+esc(o.address||'')+'</span></div>'+ 
       '<div style="display:flex;gap:10px;margin-top:20px;flex-wrap:wrap">'+
       '<a class="btn btn-ghost btn-sm" href="#/app/mensagens">'+ic('chat')+' Mensagem</a>'+
-      '<button class="btn btn-danger btn-sm" onclick="emergencia()">'+ic('phone')+' Emergência</button></div>'+
+      '<button class="btn btn-danger btn-sm" data-click="emergencia">'+ic('phone')+' Emergência</button></div>'+
     '</div>':'')+
     /* CÓDIGO */
     (!rec&&['a_caminho','chegou'].includes(o.status)&&!pendente?(isPro
@@ -53,8 +53,8 @@ function dashPedido(id){
       '<div class="ico-box" style="margin:0 auto 12px">'+ic('key')+'</div>'+
       '<h2 class="sub" style="font-size:1.05rem">Validação de chegada</h2>'+
       '<p class="muted" style="font-size:.88rem;margin-top:6px;max-width:440px;margin-inline:auto">Ao chegar, peça ao cliente o código de 4 dígitos que aparece no aplicativo dele e digite abaixo. O serviço só começa depois disso.</p>'+
-      '<div class="code-boxes">'+[0,1,2,3].map(i=>'<input id="cb'+i+'" inputmode="numeric" maxlength="1" oninput="cbNext('+i+')">').join('')+'</div>'+
-      '<button class="btn btn-grad" onclick="validarCodigo(\''+o.id+'\')">'+ic('checkCircle')+' Validar e iniciar serviço</button>'+
+      '<div class="code-boxes">'+[0,1,2,3].map(i=>'<input id="cb'+i+'" inputmode="numeric" maxlength="1" data-input="cbNext" data-args="'+esc(JSON.stringify([i]))+'">').join('')+'</div>'+
+      '<button class="btn btn-grad" data-click="validarCodigo" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('checkCircle')+' Validar e iniciar serviço</button>'+
       '</div>':'<div class="card" style="margin-top:20px"><b>Aguardando chegada</b><p class="muted">O código só pode ser informado depois que o profissional registrar a chegada no pedido.</p></div>')
      /* CLIENTE: mostra o código para informar ao profissional */
      :'<div class="card" style="margin-top:20px;text-align:center;border-top-color:var(--brand)">'+
@@ -67,20 +67,20 @@ function dashPedido(id){
     (o.status==='aguardando'?(isPro?
      '<div class="card" style="margin-top:20px;border-top-color:var(--brand)">'+
      '<div style="display:flex;gap:14px;align-items:flex-start"><div class="ico-box">'+ic('bell')+'</div><div style="flex:1"><b>Novo pedido recebido</b><p class="muted" style="font-size:.88rem;margin-top:6px">'+esc(cli.name)+' solicitou '+esc(s.n)+' por '+money(o.price)+'. Revise o endereço e confirme se pode atender.</p></div></div>'+ 
-     '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="recusarPedidoCliente(\''+o.id+'\')">Recusar pedido</button><button class="btn btn-grad" onclick="confirmarPedidoCliente(\''+o.id+'\')">'+ic('check')+' Confirmar atendimento</button></div></div>'
+     '<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn btn-ghost" data-click="recusarPedidoCliente" data-args="'+esc(JSON.stringify([o.id]))+'">Recusar pedido</button><button class="btn btn-grad" data-click="confirmarPedidoCliente" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('check')+' Confirmar atendimento</button></div></div>'
      :o.proEmail?'<div class="card" style="margin-top:20px"><b>Enviado para '+esc(o.professionalName||'o profissional')+'</b><p class="muted" style="font-size:.88rem;margin-top:6px">Você recebe um aviso quando ele responder. Se ele recusar, o pedido é cancelado. Sem resposta, cancele e peça de novo para todos em Contratar.</p></div>':painelPropostasCliente(o)):'')+
     (o.status==='em_andamento'&&!rec?
      '<div class="card" style="margin-top:20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">'+
      '<div class="ico-box">'+ic('play')+'</div><div style="flex:1;min-width:200px"><b>Serviço em andamento</b>'+
      '<p class="muted" style="font-size:.88rem">Iniciado após validação do código. Ao terminar, confirme a conclusão para liberar o pagamento.</p>'+previsaoTermino(o)+'</div>'+
-     '<button class="btn btn-grad" onclick="concluirServico(\''+o.id+'\')">'+ic('check')+' Concluir serviço</button></div>':'')+
+     '<button class="btn btn-grad" data-click="concluirServico" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('check')+' Concluir serviço</button></div>':'')+
     (o.status==='concluido'?
      '<div class="card" style="margin-top:20px">'+
      '<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div class="ico-box" style="background:color-mix(in srgb,var(--accent) 14%,transparent)">'+ic('checkCircle')+'</div>'+
      '<div style="flex:1;min-width:200px"><b>'+(isPro?'Serviço concluído':'Pedido finalizado')+'</b><p class="muted" style="font-size:.88rem">'+(reviewRating?'Você avaliou com '+reviewRating+' estrelas.':(isPro?'Conte como foi sua experiência com o cliente.':'Avalie o profissional que realizou o serviço.'))+'</p></div>'+ 
-     (reviewRating?stars(reviewRating):'<button class="btn btn-primary" onclick="abrirAvaliacao(\''+o.id+'\')">'+ic('star')+' '+(isPro?'Avaliar cliente':'Avaliar profissional')+'</button>')+'</div>'+ 
-     '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="baixarRecibo(\''+o.id+'\')">'+ic('file')+' Baixar recibo</button>'+
-     (isPro?'':o.proEmail&&!o.obra&&o.service!=='ajuda'&&!o.recorrente?'<button class="btn btn-primary btn-sm" onclick="chamarDeNovo(\''+o.id+'\')">'+ic('refresh')+' Chamar '+esc(String(o.professionalName||'o profissional').split(' ')[0])+' de novo</button>':
+     (reviewRating?stars(reviewRating):'<button class="btn btn-primary" data-click="abrirAvaliacao" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('star')+' '+(isPro?'Avaliar cliente':'Avaliar profissional')+'</button>')+'</div>'+ 
+     '<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" data-click="baixarRecibo" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('file')+' Baixar recibo</button>'+
+     (isPro?'':o.proEmail&&!o.obra&&o.service!=='ajuda'&&!o.recorrente?'<button class="btn btn-primary btn-sm" data-click="chamarDeNovo" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('refresh')+' Chamar '+esc(String(o.professionalName||'o profissional').split(' ')[0])+' de novo</button>':
        '<a class="btn btn-ghost btn-sm" href="#/app/contratar?servico='+o.service+'">'+ic('refresh')+' Contratar novamente</a>')+'</div></div>':'')+
     blocoFotosPedido(o)+
     (o.notes?'<div class="card" style="margin-top:20px"><b style="font-size:.9rem">Descrição do pedido</b><p class="muted" style="font-size:.9rem;margin-top:8px">'+esc(o.notes)+'</p></div>':'')+
@@ -102,7 +102,7 @@ function dashPedido(id){
     [['Endereço',o.address||'—'],['Categoria',s.n],['Pagamento',DEMO_MODE?'Demonstração':rotuloPagamentoPedido(o)],[['aguardando','aguardando_pagamento'].includes(o.status)?'Você oferece':'Valor combinado',money(o.price)]])
     .map(r=>'<div style="display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid var(--line)"><span class="muted" style="font-size:.85rem">'+r[0]+'</span><b style="font-size:.85rem;text-align:right">'+esc(r[1])+'</b></div>').join('')+
     (textoCombinado(o)?'<p class="muted" style="font-size:.84rem;margin-top:12px">'+textoCombinado(o)+'</p>':'')+
-    (['a_caminho','agendado','aguardando','aguardando_pagamento'].includes(o.status)||rec&&o.status==='em_andamento'?'<button class="btn btn-danger btn-block" style="margin-top:16px" onclick="cancelarPedido(\''+o.id+'\')">'+(rec&&['agendado','em_andamento'].includes(o.status)?'Cancelar próximas vezes':'Cancelar pedido')+'</button>':'')+
+    (['a_caminho','agendado','aguardando','aguardando_pagamento'].includes(o.status)||rec&&o.status==='em_andamento'?'<button class="btn btn-danger btn-block" style="margin-top:16px" data-click="cancelarPedido" data-args="'+esc(JSON.stringify([o.id]))+'">'+(rec&&['agendado','em_andamento'].includes(o.status)?'Cancelar próximas vezes':'Cancelar pedido')+'</button>':'')+
     '</div>'+
     (['concluido','cancelado'].includes(o.status)?'':'<div class="card" style="margin-top:16px">'+
     '<div style="display:flex;gap:10px"><div style="flex:none">'+ic(isPro?'key':'shield')+'</div><div><b style="font-size:.88rem">'+(isPro?(rec?'Em cada vez':'Antes de iniciar'):'Dica de segurança')+'</b>'+
@@ -188,10 +188,10 @@ async function informarChegada(id){
 }
 window.addEventListener('beforeunload',()=>{if(typeof pararCompartilhamentoGPS==='function')pararCompartilhamentoGPS();});
 function abrirValidacao(id){
-  openModal('<div class="modal-head"><div><h3>Validar chegada</h3><p>Digite o código de 4 dígitos para iniciar o serviço.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
-  '<div class="code-boxes">'+[0,1,2,3].map(i=>'<input id="cb'+i+'" inputmode="numeric" maxlength="1" oninput="cbNext('+i+')">').join('')+'</div>'+
+  openModal('<div class="modal-head"><div><h3>Validar chegada</h3><p>Digite o código de 4 dígitos para iniciar o serviço.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
+  '<div class="code-boxes">'+[0,1,2,3].map(i=>'<input id="cb'+i+'" inputmode="numeric" maxlength="1" data-input="cbNext" data-args="'+esc(JSON.stringify([i]))+'">').join('')+'</div>'+
   '<p class="hint center" style="margin-bottom:16px">Nunca compartilhe o código antes do profissional chegar.</p>'+
-  '<button class="btn btn-grad btn-block" onclick="validarCodigo(\''+id+'\')">Confirmar</button>',
+  '<button class="btn btn-grad btn-block" data-click="validarCodigo" data-args="'+esc(JSON.stringify([id]))+'">Confirmar</button>',
   {onOpen:()=>{const f=$('#cb0');if(f)f.focus();}});
 }
 function cbNext(i){const el=$('#cb'+i);el.value=el.value.replace(/\D/g,'');if(el.value&&i<3)$('#cb'+(i+1)).focus();}
@@ -235,12 +235,12 @@ function abrirAvaliacao(id){
   const reviewPlaceholder=isPro
     ? 'Como foi a comunica\u00e7\u00e3o e o atendimento do cliente?'
     : 'Conte como foi o servi\u00e7o...';
-  openModal('<div class="modal-head"><div><h3>'+reviewTitle+'</h3><p>'+reviewSubtitle+'</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>'+reviewTitle+'</h3><p>'+reviewSubtitle+'</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
   '<div id="rstars" role="group" aria-label="Escolha uma nota de 1 a 5 estrelas" style="display:flex;gap:8px;justify-content:center;margin:10px 0 20px">'+
-  [1,2,3,4,5].map(i=>'<button type="button" aria-label="Avaliar com '+i+' '+(i===1?'estrela':'estrelas')+'" aria-pressed="'+(i===1?'true':'false')+'" onclick="setRating('+i+')" style="background:none;border:0;cursor:pointer;padding:0"><svg viewBox="0 0 24 24" style="width:38px;height:38px;fill:var(--warn);opacity:'+(i<=ratingVal?1:.25)+';transition:opacity .15s,transform .15s" data-s="'+i+'">'+I.star+'</svg></button>').join('')+'</div>'+ 
+  [1,2,3,4,5].map(i=>'<button type="button" aria-label="Avaliar com '+i+' '+(i===1?'estrela':'estrelas')+'" aria-pressed="'+(i===1?'true':'false')+'" data-click="setRating" data-args="'+esc(JSON.stringify([i]))+'" style="background:none;border:0;cursor:pointer;padding:0"><svg viewBox="0 0 24 24" style="width:38px;height:38px;fill:var(--warn);opacity:'+(i<=ratingVal?1:.25)+';transition:opacity .15s,transform .15s" data-s="'+i+'">'+I.star+'</svg></button>').join('')+'</div>'+ 
   '<div class="field"><label>Coment\u00e1rio (opcional)</label><textarea class="textarea" id="rcom" placeholder="'+reviewPlaceholder+'"></textarea></div>'+
-  '<div id="reviewTags" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">'+reviewTags.map(t=>'<button type="button" class="pill" aria-pressed="false" onclick="toggleReviewTag(this)">'+t+'</button>').join('')+'</div>'+
-  '<button class="btn btn-grad btn-block" onclick="salvarAvaliacao(\''+id+'\')">Enviar avalia\u00e7\u00e3o</button>');
+  '<div id="reviewTags" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px">'+reviewTags.map(t=>'<button type="button" class="pill" aria-pressed="false" data-click="toggleReviewTag" data-com="el">'+t+'</button>').join('')+'</div>'+
+  '<button class="btn btn-grad btn-block" data-click="salvarAvaliacao" data-args="'+esc(JSON.stringify([id]))+'">Enviar avalia\u00e7\u00e3o</button>');
 }
 function toggleReviewTag(button){
   const selected=button.classList.toggle('pill-brand');
@@ -274,16 +274,16 @@ async function carregarConfirmacao(id){
     '<span class="folha-feitos">'+ic('checkCircle')+' '+pr.servicos+' '+(pr.servicos===1?'serviço feito':'serviços feitos')+' na TaskGO</span></div>'+
     '<div class="folha-eta">'+(pr.minutos?'<b>'+pr.minutos+'</b><span>min até você</span>':'<span>sem posição agora</span>')+(pr.km!=null?'<small>'+String(pr.km).replace('.',',')+' km</small>':'')+'</div></div>'+
     '<p class="muted folha-dica">O endereço e o seu telefone só vão para ele depois que você confirmar. Se não gostar do perfil, recuse: o pedido volta a procurar.</p>'+
-    '<div class="folha-acoes"><button type="button" class="btn btn-ghost" onclick="recusarProfissional(\''+esc(id)+'\')">Recusar</button>'+
-    '<button type="button" class="btn btn-grad btn-lg" onclick="confirmarProfissional(\''+esc(id)+'\')">'+ic('check')+' Confirmar '+esc(pr.nome.split(' ')[0])+'</button></div></div>';
+    '<div class="folha-acoes"><button type="button" class="btn btn-ghost" data-click="recusarProfissional" data-args="'+esc(JSON.stringify([id]))+'">Recusar</button>'+
+    '<button type="button" class="btn btn-grad btn-lg" data-click="confirmarProfissional" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+' Confirmar '+esc(pr.nome.split(' ')[0])+'</button></div></div>';
 }
 function cancelarPedido(id){
   const o=S.orders.find(x=>x.id===id);
-  openModal('<div class="modal-head"><div><h3>Cancelar pedido</h3><p>Essa ação não pode ser desfeita.</p></div><button class="icon-btn" aria-label="Fechar" onclick="closeModal()">'+ic('x')+'</button></div>'+
+  openModal('<div class="modal-head"><div><h3>Cancelar pedido</h3><p>Essa ação não pode ser desfeita.</p></div><button class="icon-btn" aria-label="Fechar" data-click="closeModal">'+ic('x')+'</button></div>'+
   '<div class="field"><label>Motivo do cancelamento</label><select class="select" id="cmot"><option>Resolvi o problema sozinho</option><option>Encontrei outro profissional</option><option>O valor ficou acima do esperado</option><option>Demora no atendimento</option><option>Outro motivo</option></select></div>'+
   '<p class="aviso-linha" style="margin-bottom:18px">Ao cancelar, o pedido deixa de valer para as duas pessoas'+(o&&o.paid==='retido'?' e o que você pagou volta inteiro':'')+'.</p>'+
-  '<div style="display:flex;gap:10px"><button class="btn btn-ghost btn-block" onclick="closeModal()">Voltar</button>'+
-  '<button class="btn btn-danger btn-block" onclick="confirmarCancel(\''+id+'\')">Cancelar pedido</button></div>');
+  '<div style="display:flex;gap:10px"><button class="btn btn-ghost btn-block" data-click="closeModal">Voltar</button>'+
+  '<button class="btn btn-danger btn-block" data-click="confirmarCancel" data-args="'+esc(JSON.stringify([id]))+'">Cancelar pedido</button></div>');
 }
 async function confirmarCancel(id){
   const o=S.orders.find(x=>x.id===id);if(!o)return toast('Pedido não encontrado.','err');
@@ -313,9 +313,11 @@ function baixarRecibo(id){
     (isPro&&d.taxa!=null?linha('Taxa TaskGO',money(d.taxa))+linha('Líquido para o profissional',money(Number(d.recebido||o.price)-Number(d.taxa))):'')+
     '<tr class="total"><th>Valor do serviço</th><td>'+money(o.price)+'</td></tr></table>'+
     '<p class="nota">O pagamento do serviço é feito diretamente ao profissional. A TaskGO conecta cliente e profissional e não executa o serviço. taskgohq.com.br</p>'+
-    '<button onclick="print()">Imprimir ou salvar em PDF</button></body></html>';
+    '<button>Imprimir ou salvar em PDF</button></body></html>';
   const janela=window.open('','_blank');
   if(!janela)return toast('Libere as janelas do navegador para abrir o recibo.','err');
   janela.document.open();janela.document.write(html);janela.document.close();
+  janela.document.querySelector('button').addEventListener('click',()=>janela.print());
 }
+acoes({go,emergencia:(...a)=>emergencia(...a),cbNext,validarCodigo,recusarPedidoCliente,confirmarPedidoCliente,concluirServico:(...a)=>concluirServico(...a),abrirAvaliacao,baixarRecibo,chamarDeNovo,cancelarPedido,closeModal,setRating,toggleReviewTag,salvarAvaliacao,recusarProfissional:(...a)=>recusarProfissional(...a),confirmarProfissional:(...a)=>confirmarProfissional(...a),confirmarCancel});
 
