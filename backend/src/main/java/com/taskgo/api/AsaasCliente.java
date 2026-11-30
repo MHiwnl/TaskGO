@@ -103,7 +103,7 @@ public class AsaasCliente {
     public boolean cancelar(String cobranca) {
         try { delete("/payments/" + cobranca); return true; }
         catch (Erro e) {
-            try { return "CANCELADA".equals(situacao(cobranca(cobranca).path("status").asText())); } catch (Erro semResposta) { return false; }
+            try { return "CANCELADA".equals(situacao(cobranca(cobranca))); } catch (Erro semResposta) { return false; }
         }
     }
     /* Cobrança criada sem resposta (tempo esgotado): acha pelo nosso id, que vai em externalReference. */
@@ -122,6 +122,12 @@ public class AsaasCliente {
         post("/sandbox/payment/" + cobranca + "/confirm", Map.of());
     }
 
+    /* Situação de uma cobrança lida da API. Cobrança removida no Asaas continua com o status de antes
+       (ex.: PENDING) e vem só com deleted=true: conta como cancelada, a não ser que já esteja paga. */
+    static String situacao(JsonNode cobranca) {
+        String s = situacao(cobranca.path("status").asText());
+        return !"PAGA".equals(s) && cobranca.path("deleted").asBoolean(false) ? "CANCELADA" : s;
+    }
     /* Situação traduzida: PAGA, PENDENTE ou CANCELADA. */
     static String situacao(String statusAsaas) {
         return switch (statusAsaas == null ? "" : statusAsaas) {

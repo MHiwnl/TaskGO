@@ -508,7 +508,7 @@ public class PagamentoService {
             if (asaas == null || c.getTxid() == null) return;
             com.fasterxml.jackson.databind.JsonNode r;
             try { r = asaas.cobranca(c.getTxid()); } catch (AsaasCliente.Erro e) { return; }
-            s = AsaasCliente.situacao(r.path("status").asText());
+            s = AsaasCliente.situacao(r);
             if ("PAGA".equals(s) && "cartao".equals(c.getMetodo()) && r.has("creditCard")) guardarCartaoDoAsaas(c.getClienteId(), r.path("creditCard"));
             if ("PENDENTE".equals(s) && ("cartao".equals(c.getMetodo()) || "boleto".equals(c.getMetodo()))) return; /* cartão ou boleto na página do Asaas: sem prazo de Pix */
         } else {
@@ -527,7 +527,7 @@ public class PagamentoService {
                 if ("cancelado".equals(p.getStatus()) && !TIPOS_FORA_DO_PEDIDO.contains(c.getTipo())) { p.setPaid("estornando"); pedidos.save(p); return; }
                 aplicar(c, p);
             });
-        } else if ("CANCELADA".equals(s)) { c.cancelar("Pix cancelado."); cobrancas.save(c); }
+        } else if ("CANCELADA".equals(s)) { c.cancelar("pix".equals(c.getMetodo()) ? "Pix cancelado." : "Cobrança cancelada."); cobrancas.save(c); }
         else if (c.getExpiraEm() != null && agora > c.getExpiraEm() && cancelarNoProvedor(c)) { c.cancelar("O Pix expirou. Gere outro."); cobrancas.save(c); }
     }
 
