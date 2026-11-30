@@ -7,9 +7,9 @@
 - [x] Pix vencido calculado pela hora do servidor (feito em 27/11, com teste).
 
 ## Pendente
-- [ ] **Tirar `'unsafe-inline'` do script-src da CSP.** Bloqueio: 578 atributos `on*=` em ~60 arquivos JS, muitos com valores montados por concatenação. Plano: (1) delegação única por `data-acao`/`data-arg` em `js/core/`, (2) migrar arquivo por arquivo começando por pagamento.js, entrar.js e contratar.js, (3) teste que falha se surgir `on[a-z]+=` novo, (4) só então tirar `'unsafe-inline'` dos dois nginx. Mudança estrutural: passar pelo arquiteto antes.
+- [x] **`'unsafe-inline'` fora do script-src** (29/11): 578 atributos de evento migrados para `js/core/acoes.js`, em 5 fases; teste `sem-inline` varre todo o código. Falta publicar o nginx de produção.
 - [ ] **Asaas de ponta a ponta no sandbox.** Bloqueio: a chave no `.env` é de produção (o sandbox responde `invalid_environment`). Precisa de uma chave do sandbox (conta em sandbox.asaas.com). Testar: cobrança, webhook, devolução e cancelamento de Pix vencido (se o Asaas recusar, "Gerar outro" fica preso no 409).
 - [ ] **Leitor de tela real (NVDA)** em pedir serviço e pagar. Precisa de uma pessoa usando.
-- [ ] **Acessibilidade do painel de equipe/admin** (fora do escopo da primeira fase).
+- [x] **Acessibilidade do painel de equipe/admin** (28/11): 0 violações axe e sem rolagem lateral nos 4 papéis.
 - [ ] **Craft Anything "apenas examinar" no TaskGO** para o TCC. Bloqueio: a ferramenta pede aprovação do usuário para abrir o site (Configurações do Craft Anything ou aprovar quando perguntar).
 - [ ] Fontes: 3 arquivos woff2 do Google (~130 KB) carregam antes do texto aparecer; avaliar hospedar localmente com `font-display:swap` e só os pesos usados.
