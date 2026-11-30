@@ -88,3 +88,6 @@ node_modules/
 
 # Relatórios de pentest: descrevem falhas ainda abertas; ficam só na máquina (repositório público)
 docs/PENTEST-*.md
+
+# Rascunhos de design (propostas e prints internos; ficam só na máquina)
+rascunhos/
