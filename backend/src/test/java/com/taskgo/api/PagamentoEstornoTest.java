@@ -43,6 +43,8 @@ class PagamentoEstornoTest {
 
     PagamentoEstornoTest() {
         svc.setAsaas(asaas);
+        /* Como o Asaas responde a um estorno que saiu na hora: a cobrança com a lista "refunds" e o nosso estorno DONE. */
+        when(asaas.estornar(any(), any(), any())).thenAnswer(i -> respostaEstorno(i.getArgument(2), "DONE", i.getArgument(1)));
         svc.setNotificacoes(notificacoes);
     }
 
@@ -76,6 +78,10 @@ class PagamentoEstornoTest {
 
     private JsonNode devolucoes(String descricao, String status, String valor) throws Exception {
         return json.readTree("{\"data\":[{\"description\":\"" + descricao + "\",\"status\":\"" + status + "\",\"value\":" + valor + "}],\"hasMore\":false}");
+    }
+
+    private JsonNode respostaEstorno(String descricao, String status, Object valor) throws Exception {
+        return json.readTree("{\"status\":\"RECEIVED\",\"refunds\":[{\"description\":\"" + descricao + "\",\"status\":\"" + status + "\",\"value\":" + valor + "}]}");
     }
 
     private JsonNode semDevolucoes() throws Exception { return json.readTree("{\"data\":[],\"hasMore\":false}"); }
@@ -150,6 +156,7 @@ class PagamentoEstornoTest {
         verify(cobrancas).liberarEstorno("c1", desde);
 
         org.mockito.Mockito.reset(asaas);
+        when(asaas.estornar(any(), any(), any())).thenAnswer(i -> respostaEstorno(i.getArgument(2), "DONE", i.getArgument(1)));
         svc.devolverCobranca(c, new BigDecimal("100.00"));
         verify(asaas, times(1)).estornar(eq("asaas-c1"), any(), anyString());
     }
@@ -205,7 +212,7 @@ class PagamentoEstornoTest {
         when(cobrancas.reservarEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
         when(cobrancas.concluirEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
         when(cobrancas.liberarEstorno(eq("c1"), anyLong())).thenReturn(1);
-        when(asaas.estornar(any(), any(), any())).thenThrow(new AsaasCliente.Erro(400, "Valor inválido")).thenReturn(null);
+        when(asaas.estornar(any(), any(), any())).thenThrow(new AsaasCliente.Erro(400, "Valor inválido")).thenAnswer(i -> respostaEstorno(i.getArgument(2), "DONE", i.getArgument(1)));
 
         assertThrows(PagamentoService.EstornoAdiado.class, () -> svc.devolverCobranca(c, new BigDecimal("100.00")));
         verify(cobrancas).liberarEstorno(eq("c1"), anyLong());
@@ -693,13 +700,82 @@ class PagamentoEstornoTest {
         verify(notificacoes, times(1)).criar(any(), any(), anyString(), eq("Devolução automática parada"), anyString(), anyString());
     }
 
+    /* Regressão (teste de ponta a ponta no sandbox, 30/11): o Asaas aceitou o estorno mas deixou esperando autorização no painel
+       (AWAITING_CRITICAL_ACTION_AUTHORIZATION) e o TaskGO já marcava a cobrança como devolvida. Agora a reserva fica, a equipe é
+       avisada uma vez e a conciliação só conclui quando o Asaas disser DONE. */
+    @Test void estornoEsperandoAutorizacaoNaoContaComoDevolvido() throws Exception {
+        Cobranca c = asaasPaga("c1", "100.00");
+        equipeFinanceira();
+        when(cobrancas.reservarEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
+        when(cobrancas.concluirEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
+        when(asaas.estornar(any(), any(), any())).thenAnswer(i -> respostaEstorno(i.getArgument(2), "AWAITING_CRITICAL_ACTION_AUTHORIZATION", i.getArgument(1)));
+
+        assertThrows(PagamentoService.EstornoAdiado.class, () -> svc.devolverCobranca(c, new BigDecimal("100.00")));
+        verify(cobrancas, never()).concluirEstorno(any(), any(), anyLong(), any());
+        verify(cobrancas, never()).liberarEstorno(any(), anyLong());
+        verify(notificacoes, times(1)).criar(any(), any(), anyString(), eq("Devolução esperando autorização no Asaas"), anyString(), anyString());
+
+        /* A conciliação vê o mesmo estado: continua esperando, sem concluir. */
+        ArgumentCaptor<String> motivo = ArgumentCaptor.forClass(String.class);
+        reservada(c, desdeDoPedidoAoAsaas(motivo));
+        conciliacaoVeEssaCobranca(c);
+        when(asaas.listarEstornos("asaas-c1")).thenReturn(devolucoes(motivo.getValue(), "AWAITING_CRITICAL_ACTION_AUTHORIZATION", "100.00"));
+        svc.repetirDevolucoes();
+        verify(cobrancas, never()).concluirEstorno(any(), any(), anyLong(), any());
+
+        /* Em andamento no banco: também espera. */
+        when(asaas.listarEstornos("asaas-c1")).thenReturn(devolucoes(motivo.getValue(), "PENDING", "100.00"));
+        svc.repetirDevolucoes();
+        verify(cobrancas, never()).concluirEstorno(any(), any(), anyLong(), any());
+
+        /* Autorizado e saiu: conclui uma vez, sem pedir de novo ao Asaas. */
+        when(asaas.listarEstornos("asaas-c1")).thenReturn(devolucoes(motivo.getValue(), "DONE", "100.00"));
+        svc.repetirDevolucoes();
+        verify(cobrancas, times(1)).concluirEstorno(eq("c1"), eq(new BigDecimal("100.00")), anyLong(), eq(Cobranca.ESTORNADA));
+        verify(asaas, times(1)).estornar(any(), any(), any());
+    }
+
+    /* Regressão (revisão de 30/11): com a 1ª devolução esperando no Asaas, a 2ª parte da mesma cobrança (outra semana do recorrente)
+       recebia a referência da 1ª e fechava junto com ela sem ser devolvida. Agora ela fica com o id da cobrança e é devolvida depois. */
+    @Test void segundaParteNaoHerdaAReservaDaPrimeira() throws Exception {
+        Cobranca c = asaasPaga("c1", "100.00");
+        when(cobrancas.findById("c1")).thenReturn(Optional.of(c));
+        when(cobrancas.reservarEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(0, 1);
+        when(cobrancas.concluirEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
+        reservada(c, 5L);   // a 1ª parte está reservada (esperando autorização no Asaas)
+
+        PagamentoService.EstornoAdiado adiado = assertThrows(PagamentoService.EstornoAdiado.class, () -> svc.devolverCobranca(c, new BigDecimal("30.00")));
+        String ref = adiado.referencia(c);
+        assertEquals("c1", ref);
+
+        /* A 1ª concluiu (o ESTORNO dela existe); a 2ª, com a própria referência, pede a sua devolução. */
+        concluidaNoBanco(c, "50.00");
+        when(transacoes.existsById(PagamentoService.refEstorno("c1", 5L))).thenReturn(true);
+        assertNull(svc.retomarDevolucao(ref, new BigDecimal("30.00")));
+        verify(asaas, times(1)).estornar(eq("asaas-c1"), eq(new BigDecimal("30.00")), anyString());
+    }
+
+    /* Regressão (revisão de 30/11): resposta 2xx do Asaas sem o nosso estorno. O dinheiro pode já ter saído: nada conclui,
+       nada solta a reserva, e a equipe confere. */
+    @Test void respostaSemONossoEstornoVaiParaAEquipe() throws Exception {
+        Cobranca c = asaasPaga("c1", "100.00");
+        equipeFinanceira();
+        when(cobrancas.reservarEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
+        when(asaas.estornar(any(), any(), any())).thenReturn(json.readTree("{\"status\":\"RECEIVED\"}"));
+
+        assertThrows(PagamentoService.EstornoAdiado.class, () -> svc.devolverCobranca(c, new BigDecimal("100.00")));
+        verify(cobrancas, never()).concluirEstorno(any(), any(), anyLong(), any());
+        verify(cobrancas, never()).liberarEstorno(any(), anyLong());
+        verify(notificacoes, times(1)).criar(any(), any(), anyString(), eq("Devolução para conferir"), anyString(), anyString());
+    }
+
     /* Regressão (3): fora de transação, o POST ao Asaas acontece com a transação do Spring já encerrada. */
     @Test void chamadaAoAsaasSemTransacaoAberta() throws Exception {
         Cobranca c = asaasPaga("c1", "100.00");
         when(cobrancas.reservarEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
         when(cobrancas.concluirEstorno(eq("c1"), any(), anyLong(), anyString())).thenReturn(1);
         AtomicBoolean ativa = new AtomicBoolean(true);
-        when(asaas.estornar(any(), any(), any())).thenAnswer(inv -> { ativa.set(TransactionSynchronizationManager.isActualTransactionActive()); return null; });
+        when(asaas.estornar(any(), any(), any())).thenAnswer(inv -> { ativa.set(TransactionSynchronizationManager.isActualTransactionActive()); return respostaEstorno(inv.getArgument(2), "DONE", inv.getArgument(1)); });
 
         svc.devolverCobranca(c, new BigDecimal("100.00"));
 

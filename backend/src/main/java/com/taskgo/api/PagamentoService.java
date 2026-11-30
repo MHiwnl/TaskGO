@@ -804,7 +804,7 @@ public class PagamentoService {
     private void estornarCobranca(Cobranca c, BigDecimal parte, long agora) {
         if (ehAsaas(c)) { estornarNoAsaas(c, parte, agora); return; }
         semComoDevolver(c, parte);
-        if (!emTransacaoOuNova(() -> devolverAqui(c, parte, agora, agora))) throw new EstornoAdiado("Esta devolução já está em andamento.", referenciaReservada(c.getId()));
+        if (!emTransacaoOuNova(() -> devolverAqui(c, parte, agora, agora))) throw new EstornoAdiado("Esta devolução já está em andamento.", null);
         if (em != null && em.contains(c)) em.refresh(c);
     }
 
@@ -825,7 +825,9 @@ public class PagamentoService {
     private void estornarNoAsaas(Cobranca c, BigDecimal parte, long agora) {
         boolean dentro = dentroDeTransacao();
         long desde = System.currentTimeMillis();
-        if (emTransacaoOuNova(() -> cobrancas.reservarEstorno(c.getId(), parte, desde, Cobranca.PAGA)) == 0) throw new EstornoAdiado("Esta devolução já está em andamento.", referenciaReservada(c.getId()));
+        /* Outra devolução já reservada na cobrança: sem referência (a pendência fica com o id da cobrança e tenta de novo depois).
+           Herdar a referência da outra fazia a 2ª parte fechar junto com a 1ª sem ser devolvida. */
+        if (emTransacaoOuNova(() -> cobrancas.reservarEstorno(c.getId(), parte, desde, Cobranca.PAGA)) == 0) throw new EstornoAdiado("Esta devolução já está em andamento.", null);
         if (dentro) {
             org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
                 @Override public void afterCommit() {
@@ -848,14 +850,37 @@ public class PagamentoService {
     }
 
     /* POST ao Asaas com a reserva já gravada; a confirmação vai em transação própria. Recusa (4xx) solta a reserva;
-       sem resposta (tempo esgotado, queda) mantém a reserva e a conciliação confere no Asaas. */
+       sem resposta (tempo esgotado, queda) mantém a reserva e a conciliação confere no Asaas.
+       Pedido aceito não é dinheiro devolvido: só conclui com o estorno DONE. Em andamento ou esperando autorização no painel
+       do Asaas (teste no sandbox, 30/11: AWAITING_CRITICAL_ACTION_AUTHORIZATION), a reserva fica e a conciliação confirma depois. */
     private void enviarReservada(Cobranca c, long desde, BigDecimal parte, long agora) {
-        try { asaas.estornar(c.getTxid(), parte, "Devolução TaskGO " + c.getId() + ":" + desde); }
+        String marca = marcaEstorno(c.getId(), desde);
+        com.fasterxml.jackson.databind.JsonNode r;
+        try { r = asaas.estornar(c.getTxid(), parte, marca); }
         catch (AsaasCliente.Erro e) {
             if (e.status >= 400 && e.status < 500) emNovaTransacao(() -> cobrancas.liberarEstorno(c.getId(), desde));
             throw new EstornoAdiado("Não foi possível devolver agora: " + e.getMessage(), refEstorno(c.getId(), desde));
         }
-        emNovaTransacao(() -> { concluirEstorno(c, parte, desde, agora); return null; });
+        String situacao = situacaoEstorno(r == null ? null : r.path("refunds"), marca);
+        if ("DONE".equals(situacao)) { emNovaTransacao(() -> { concluirEstorno(c, parte, desde, agora); return null; }); return; }
+        if (situacao.startsWith("AWAITING_")) pedirAutorizacao(c, desde, parte);
+        /* O Asaas respondeu 2xx mas a resposta não traz o nosso estorno (ou traz numa situação estranha): o dinheiro pode já ter saído.
+           A reserva fica e a equipe confere. Só a conciliação solta, e só se o Asaas também não listar nenhum estorno a mais. */
+        else if (!"PENDING".equals(situacao)) divergencia(c, desde, situacao.isEmpty() ? "o Asaas aceitou a devolução, mas a resposta não trouxe o estorno" : "situação inesperada do estorno no Asaas: " + situacao);
+        throw new EstornoAdiado("Devolução pedida ao Asaas; esperando a confirmação.", refEstorno(c.getId(), desde));
+    }
+    static String marcaEstorno(String cobrancaId, long desde) { return "Devolução TaskGO " + cobrancaId + ":" + desde; }
+    /** Situação do estorno com a nossa marca numa lista de estornos do Asaas; "" se não está lá. */
+    static String situacaoEstorno(com.fasterxml.jackson.databind.JsonNode lista, String marca) {
+        if (lista == null) return "";
+        for (com.fasterxml.jackson.databind.JsonNode x : lista) if (x.path("description").asText("").contains(marca)) return x.path("status").asText("");
+        return "";
+    }
+    /* O Asaas guardou a devolução, mas ela só sai depois de alguém autorizar no painel (ações críticas). Avisa uma vez. */
+    private void pedirAutorizacao(Cobranca c, long desde, BigDecimal parte) {
+        avisarEquipe(c, "estorno-autorizar:" + c.getId() + ":" + desde, "Devolução esperando autorização no Asaas",
+                "A devolução de " + reais(parte) + " foi pedida ao Asaas, mas só sai depois de autorizada no painel do Asaas (ações críticas). "
+                        + "Autorize lá; a TaskGO confirma sozinha quando o dinheiro sair.");
     }
 
     private boolean ehAsaas(Cobranca c) { return "asaas".equals(c.getProvedor()) && asaas != null && c.getTxid() != null; }
@@ -947,13 +972,6 @@ public class PagamentoService {
     }
     static String refEstorno(String cobrancaId, long desde) { return PREFIXO_REF + cobrancaId + ":" + desde; }
     static String cobrancaDaRef(String referencia) { return referencia.startsWith(PREFIXO_REF) ? referencia.substring(PREFIXO_REF.length(), referencia.lastIndexOf(':')) : referencia; }
-    /* Reserva que já está aberta na cobrança (outro processo devolve): a pendência passa a esperar por ela. Null se não há. */
-    private String referenciaReservada(String cobrancaId) {
-        Cobranca c = cobrancas.findById(cobrancaId).orElse(null);
-        if (c == null) return null;
-        if (em != null && em.contains(c)) em.refresh(c);
-        return c.getValorEstornando() == null || c.getEstornandoDesde() == null ? null : refEstorno(cobrancaId, c.getEstornandoDesde());
-    }
 
     /* Devolução confirmada: soma na cobrança e registra o estorno (transação e auditoria). */
     private void concluirEstorno(Cobranca c, BigDecimal parte, long desde, long agora) {
@@ -976,7 +994,7 @@ public class PagamentoService {
         if (c.getValorEstornando() == null || c.getEstornandoDesde() == null || c.getTxid() == null || asaas == null) return;
         long desde = c.getEstornandoDesde();
         BigDecimal parte = c.getValorEstornando();
-        String marca = "Devolução TaskGO " + c.getId() + ":" + desde;
+        String marca = marcaEstorno(c.getId(), desde);
         com.fasterxml.jackson.databind.JsonNode lista;
         try { lista = asaas.listarEstornos(c.getTxid()); }
         catch (RuntimeException e) { divergencia(c, desde, "não foi possível consultar as devoluções no Asaas (" + e.getMessage() + ")"); return; }
@@ -998,7 +1016,9 @@ public class PagamentoService {
         if (!aceita) { divergencia(c, desde, "situação desconhecida no Asaas: " + situacao); return; }
         com.fasterxml.jackson.databind.JsonNode valor = achadas.get(0).path("value");
         if (!valor.isNumber() || valor.decimalValue().compareTo(parte) != 0) { divergencia(c, desde, "valor diferente do reservado"); return; }
-        /* O Asaas aceitou: mesma confirmação do caminho normal. */
+        /* Aceita mas ainda não saiu: a reserva fica até o Asaas dizer DONE. */
+        if (!"DONE".equals(situacao)) { if (situacao.startsWith("AWAITING_")) pedirAutorizacao(c, desde, parte); return; }
+        /* O Asaas devolveu: mesma confirmação do caminho normal. */
         emNovaTransacao(() -> { concluirEstorno(c, parte, desde, agora); return null; });
         pedidos.findById(c.getPedidoId()).filter(p -> "cancelado".equals(p.getStatus()) && "retido".equals(p.getPaid())).ifPresent(p -> { p.setPaid("estornando"); pedidos.save(p); });
     }
