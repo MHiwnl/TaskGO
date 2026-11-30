@@ -86,6 +86,60 @@ class AuthControllerTest {
         assertEquals("2009-05-10",atual.getBirth());
     }
 
+    /* Regressão (pentest 30/11): conta verificada mantinha o selo ao trocar o CPF pelo perfil, valendo para um CPF não conferido.
+       Agora a troca de CPF tira o selo (o usuário corrige, mas verifica de novo); CPF igual mantém o selo. */
+    @Test void perfilTrocarCpfTiraOSeloDeVerificado() {
+        Usuario atual=new Usuario(); atual.setId(13L); atual.setEmail("cpf@taskgo.com"); atual.setTipo("cliente"); atual.setNome("Caio");
+        atual.setCpf("52998224725"); atual.addExtra("verificado", true);
+        when(usuarios.findById(13L)).thenReturn(java.util.Optional.of(atual));
+        when(usuarios.save(atual)).thenReturn(atual);
+        when(usuarios.findByCpf(anyString())).thenReturn(java.util.List.of());
+        var auth=new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+            new TaskgoPrincipal(13L,"cpf@taskgo.com","Caio","cliente",null),null,java.util.List.of());
+        Usuario outra=new Usuario(); outra.setNome("Caio"); outra.setCpf("111.444.777-35");
+        controller.atualizarPerfil(outra,auth);
+        assertEquals("11144477735",atual.getCpf().replaceAll("\\D",""),"o CPF novo é salvo");
+        assertFalse(VerificacaoController.verificado(atual),"trocar o CPF tira o selo de verificado");
+        // CPF igual (com ou sem máscara): o selo fica
+        atual.addExtra("verificado", true);
+        Usuario mesmo=new Usuario(); mesmo.setNome("Caio"); mesmo.setCpf("111.444.777-35");
+        controller.atualizarPerfil(mesmo,auth);
+        assertTrue(VerificacaoController.verificado(atual),"CPF igual mantém o selo");
+    }
+
+    /* Regressão (pentest 30/11): pré-sequestro de conta pelo Google. Alguém cadastra o e-mail da vítima com a própria senha
+       (conta fica não confirmada); a vítima entra com Google (prova o e-mail) e a conta é confirmada. A senha do atacante
+       NÃO pode continuar valendo. */
+    @Test void googleEmContaNaoConfirmadaApagaASenhaDoPreCadastro() {
+        GoogleLogin google=mock(GoogleLogin.class);
+        when(google.ativo()).thenReturn(true);
+        when(google.verificar(any(),anyLong())).thenReturn(new GoogleLogin.Conta("sub-vitima","vitima@taskgo.com","Vitima"));
+        controller.setGoogle(google);
+        Usuario pre=new Usuario(); pre.setId(20L); pre.setEmail("vitima@taskgo.com"); pre.setTipo("cliente"); pre.setNome("Vitima");
+        pre.setSenha(encoder.encode("SenhaDoAtacante#2026")); pre.addExtra("emailConfirmado", false);   // o cadastro grava assim; sem googleSub
+        when(usuarios.findByEmailIgnoreCase("vitima@taskgo.com")).thenReturn(java.util.Optional.of(pre));
+        when(usuarios.save(pre)).thenReturn(pre);
+        controller.entrarComGoogle(new AuthController.GoogleRequest("tok",null,null,null,"entrar",null),new MockHttpServletRequest());
+        assertTrue(Boolean.TRUE.equals(pre.getExtra().get("emailConfirmado")),"a conta fica confirmada pelo Google");
+        assertEquals("sub-vitima",pre.getExtra().get("googleSub"));
+        assertFalse(encoder.matches("SenhaDoAtacante#2026",pre.getSenha()),"a senha do pré-cadastro deixa de valer");
+    }
+
+    /* O contraponto: conta JÁ confirmada que liga o Google mantém a senha de quem confirmou o e-mail. */
+    @Test void googleEmContaConfirmadaMantemASenha() {
+        GoogleLogin google=mock(GoogleLogin.class);
+        when(google.ativo()).thenReturn(true);
+        when(google.verificar(any(),anyLong())).thenReturn(new GoogleLogin.Conta("sub-dono","dono@taskgo.com","Dono"));
+        controller.setGoogle(google);
+        Usuario conta=new Usuario(); conta.setId(21L); conta.setEmail("dono@taskgo.com"); conta.setTipo("cliente"); conta.setNome("Dono");
+        conta.setSenha(encoder.encode("MinhaSenha#2026")); conta.addExtra("emailConfirmado", true);
+        when(usuarios.findByEmailIgnoreCase("dono@taskgo.com")).thenReturn(java.util.Optional.of(conta));
+        when(usuarios.save(conta)).thenReturn(conta);
+        controller.entrarComGoogle(new AuthController.GoogleRequest("tok",null,null,null,"entrar",null),new MockHttpServletRequest());
+        assertTrue(encoder.matches("MinhaSenha#2026",conta.getSenha()),"conta confirmada mantém a senha ao ligar o Google");
+        assertEquals("sub-dono",conta.getExtra().get("googleSub"));
+    }
+
     @Test void perfilNaoVerificadoAindaAcertaADataDeNascimento() {
         Usuario atual=new Usuario(); atual.setId(13L); atual.setEmail("n@taskgo.com"); atual.setTipo("cliente"); atual.setNome("Nina");
         when(usuarios.findById(13L)).thenReturn(java.util.Optional.of(atual));

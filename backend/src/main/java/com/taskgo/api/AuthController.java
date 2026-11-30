@@ -261,6 +261,14 @@ public class AuthController {
                 loginAttemptLimiter.failed(address);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Esta conta da TaskGO está ligada a outra conta Google."));
             }
+            /* Conta com senha, ainda não confirmada e sem Google: a senha foi definida por quem NÃO provou o e-mail
+               (alguém pode ter cadastrado o e-mail da vítima com a própria senha). O Google prova o e-mail agora; a senha
+               antiga é descartada para o pré-cadastro não virar acesso. Quem for dono usa o Google ou "Esqueci a senha".
+               Conta já confirmada manteve a senha de quem confirmou o e-mail: não se mexe. */
+            if (ligado == null && !ConfirmacaoEmailService.confirmado(usuario)) {
+                byte[] aleatorio = new byte[32]; new java.security.SecureRandom().nextBytes(aleatorio);
+                usuario.setSenha(passwordEncoder.encode(java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(aleatorio)));
+            }
             usuario.getExtra().put("googleSub", conta.sub());
             usuario.getExtra().put(ConfirmacaoEmailService.CONFIRMADO, true);
             String fixoLogin = papelFixo(usuario.getEmail());
@@ -313,7 +321,14 @@ public class AuthController {
         Usuario atual = usuarioAutenticado(auth);
         if (dados == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Dados de perfil ausentes.");
         atual.setNome(dados.getNome());
-        atual.setCpf(exigeCpf(atual.getTipo()) ? cpfParaSalvar(dados.getCpf(), atual.getId()) : dados.getCpf());
+        if (exigeCpf(atual.getTipo())) {
+            String novoCpf = cpfParaSalvar(dados.getCpf(), atual.getId());
+            /* Trocar o CPF de uma conta verificada tira o selo "verificado": ele valia para o documento conferido pela equipe,
+               não para um CPF novo. Assim o usuário ainda corrige um CPF errado, mas precisa verificar de novo (sem beco sem saída). */
+            if (VerificacaoController.verificado(atual) && !cpfDigitos(novoCpf).equals(cpfDigitos(atual.getCpf() == null ? "" : atual.getCpf())))
+                atual.getExtra().remove(VerificacaoController.CHAVE);
+            atual.setCpf(novoCpf);
+        } else atual.setCpf(dados.getCpf());
         atual.setTelefone(dados.getTelefone());
         atual.setCidade(dados.getCidade()); atual.setEndereco(dados.getEndereco()); atual.setBio(dados.getBio());
         if ("cliente".equalsIgnoreCase(atual.getTipo())) atual.setService(null);

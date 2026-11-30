@@ -85,3 +85,6 @@ video/lemo/**/*.mp3
 
 # Dependências locais (axe-core dos testes de acessibilidade)
 node_modules/
+
+# Relatórios de pentest: descrevem falhas ainda abertas; ficam só na máquina (repositório público)
+docs/PENTEST-*.md
