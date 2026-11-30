@@ -3,7 +3,7 @@
 ## Feito
 - [x] VLibras só para quem liga "Libras (VLibras)" no painel de Acessibilidade (antes rodava em todas as páginas, inclusive a do Pix).
 - [x] Leaflet (mapa) só baixa nas telas com mapa (rastreio e pedir serviço); a página inicial ficou mais leve.
-- [x] Produção: JS e CSS com `?v=` ficam no cache do navegador por 1 ano (o `?v=` muda a cada publicação).
+- [x] Produção: JS e CSS com `?v=` ficam no cache do navegador por 1 hora; arquivo inexistente em /js e /css dá 404.
 - [x] Pix vencido calculado pela hora do servidor (feito em 27/11, com teste).
 
 ## Pendente
