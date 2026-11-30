@@ -90,6 +90,11 @@ public interface PedidoContratadoRepository extends JpaRepository<Pedido, String
     @org.springframework.transaction.annotation.Transactional
     @Query(value = "update pedidos set extra = :extra where id = :id and lower(status) = 'aguardando'", nativeQuery = true)
     int gravarExtraSeAberto(@Param("id") String id, @Param("extra") String extra);
+    /* Libera o repasse uma vez só: a primeira liberação (cliente confirmando, prazo vencido ou decisão da equipe) passa o pedido
+       de "retido" para "liberando"; as outras, mesmo ao mesmo tempo, esperam a primeira e encontram 0 linhas. */
+    @Modifying(flushAutomatically = true)
+    @Query("update Pedido p set p.paid = 'liberando' where p.id = :id and p.paid = 'retido'")
+    int reservarLiberacao(@Param("id") String id);
     /* Reserva o registro do pagamento direto: só o primeiro "recebi" passa (o segundo espera o primeiro e encontra 0 linhas). */
     @Modifying(flushAutomatically = true)
     @Query("update Pedido p set p.paid = :forma where p.id = :id and (p.paid is null or p.paid = 'estornado')")

@@ -278,6 +278,8 @@ public class PagamentoService {
     }
 
     private Cobranca cobrarCartao(Pedido p, Cartao cartao, BigDecimal valor, String tipo, int parcelas, long agora) {
+        /* Cartão simulado aprova sem cobrar: nunca pode rodar com o Asaas ligado (seria dinheiro de graça). */
+        if (asaasAtivo()) throw new IllegalStateException("Cobrança no cartão simulado com o Asaas ligado.");
         int maximo = "etapa".equals(tipo) || valor.compareTo(MIL) >= 0 ? maxParcelasObra(valor) : maxParcelas(valor);
         if (parcelas < 1 || parcelas > maximo) throw erro(HttpStatus.BAD_REQUEST, "Escolha de 1 a " + maximo + " parcelas.");
         Cobranca c = new Cobranca(UUID.randomUUID().toString(), p.getId(), cartao.getUsuarioId(), "cartao", tipo, valor, "cartao-simulado", agora);
@@ -381,7 +383,7 @@ public class PagamentoService {
                 if (c.getTxid() == null) {
                     com.fasterxml.jackson.databind.JsonNode achada = asaas.porReferencia(c.getId()).path("data").path(0);
                     if (achada.isMissingNode() || achada.path("id").asText("").isBlank()) {
-                        if (agora - c.getCriadaEm() > 30 * 60_000L) { c.recusar("O cartão não foi cobrado. Tente de novo."); cobrancas.save(c); }
+                        if (agora - c.getCriadaEm() > 30 * 60_000L) { c.recusar("O cartão não foi cobrado. Tente de novo."); cobrancas.save(c); reabrirDiferenca(c); }
                         return;
                     }
                     c.externa(achada.path("id").asText(), achada.path("invoiceUrl").asText(null)); cobrancas.save(c);
@@ -391,7 +393,24 @@ public class PagamentoService {
                 if (Cobranca.PENDENTE.equals(c.getStatus()) && agora - c.getCriadaEm() > 48 * 3_600_000L && cancelarNoProvedor(c)) {
                     c.recusar("O cartão não foi confirmado em 48 horas. Pague de outra forma."); cobrancas.save(c);
                 }
+                reabrirDiferenca(c);
         }
+    }
+
+    /* A diferença de uma proposta, cobrada no cartão, ficou em análise ou sem resposta e depois foi recusada ou cancelada:
+       reabre o pagamento da diferença. Sem isso o cliente não teria como pagar (pagar() exige pagamentoPendente) e o
+       profissional receberia só o valor antigo. */
+    private void reabrirDiferenca(Cobranca c) {
+        if (!"complementar".equals(c.getTipo())) return;
+        if (!Cobranca.RECUSADA.equals(c.getStatus()) && !Cobranca.CANCELADA.equals(c.getStatus())) return;
+        /* Só com o pagamento ainda retido: pedido já liberado não cobra uma diferença que não chegaria ao profissional. */
+        pedidos.findByIdForUpdate(c.getPedidoId()).filter(p -> "retido".equals(p.getPaid()) && devido(p).signum() > 0).ifPresent(p -> {
+            Map<String, Object> e = new LinkedHashMap<>(p.getExtra()); e.put("pagamentoPendente", true); p.setExtra(e);
+            pedidos.save(p);
+            Long cliente = clienteId(p);
+            avisar(cliente, p.getId(), "Pague a diferença", "O cartão não cobrou a diferença de " + reais(devido(p)) + ". Pague de outra forma para o profissional seguir.", "pagar-diferenca:" + p.getId() + ":" + c.getId());
+            if (cliente != null) eventos.enviar(cliente, "pagamento", p.getId());
+        });
     }
 
     /* Uma transação por cobrança: um erro não desfaz as confirmações das outras. */
@@ -575,11 +594,17 @@ public class PagamentoService {
                 .filter(c -> Cobranca.PAGA.equals(c.getStatus()) && c.getCartaoId() != null).map(c -> cartoes.findById(c.getCartaoId()).orElse(null))
                 .filter(java.util.Objects::nonNull).findFirst().orElse(null);
         if (cartao != null) {
-            Cobranca c = cobrarCartao(p, cartao, devido, "complementar", 1, System.currentTimeMillis());
+            /* Mesmo desvio de cobrar(): com o Asaas ligado, a diferença é cobrada no Asaas. Antes ia sempre para o simulador, que
+               aprovava sem cobrar nada e o repasse da diferença saía do caixa da TaskGO. */
+            long agora = System.currentTimeMillis();
+            Cobranca c = asaasAtivo() ? cobrarCartaoAsaas(p, cartao, devido, "complementar", 1, agora) : cobrarCartao(p, cartao, devido, "complementar", 1, agora);
             if (Cobranca.PAGA.equals(c.getStatus())) {
                 avisar(cliente, p.getId(), "Diferença cobrada", "Cobramos " + reais(devido) + " no " + c.getCartaoDescricao() + ", a diferença do valor combinado.", "diferenca:" + c.getId());
                 return;
             }
+            /* Asaas sem resposta ou cartão em análise: a cobrança está em andamento (o aviso do Asaas ou a conferência confirma).
+               Pedir ao cliente para pagar de novo poderia cobrar duas vezes. Só a recusa abre o pagamento da diferença. */
+            if (!Cobranca.RECUSADA.equals(c.getStatus())) return;
         }
         Map<String, Object> e = new LinkedHashMap<>(p.getExtra()); e.put("pagamentoPendente", true); p.setExtra(e);
         pedidos.save(p);
@@ -628,7 +653,9 @@ public class PagamentoService {
     /* Administrador decide um problema: libera ao profissional ou devolve ao cliente. */
     @Transactional
     public void decidirProblema(String pedidoId, boolean liberarAoProfissional) {
-        Pedido p = pedidos.findById(pedidoId).orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
+        /* Linha travada: devolver ao cliente e liberar ao profissional (cliente confirmando, prazo vencendo) não correm juntos;
+           quem chegar depois vê o pedido já liberado ou devolvido. */
+        Pedido p = pedidos.findByIdForUpdate(pedidoId).orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
         if (!"retido".equals(p.getPaid()) || !"concluido".equals(p.getStatus())) throw erro(HttpStatus.CONFLICT, "Este pedido não tem pagamento retido para decidir.");
         if (liberarAoProfissional) { liberar(p); return; }
         estornar(p);
@@ -637,16 +664,25 @@ public class PagamentoService {
 
     /* Prazo vencido sem problema aberto: libera sozinho. */
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 60_000, initialDelay = 30_000)
-    @Transactional
     public void liberarVencidos() {
         if (!ativo()) return;
         long agora = System.currentTimeMillis();
-        for (Pedido p : pedidos.findByStatusAndPaid("concluido", "retido"))
-            if ("aguardando".equals(p.getExtra().get("liberacao")) && p.getExtra().get("liberarApos") instanceof Number n && n.longValue() <= agora) liberar(p);
+        /* Uma transação por pedido: o job não segura a carteira de um profissional enquanto libera os pedidos seguintes
+           (com o cliente confirmando ao mesmo tempo, isso dava deadlock), e um erro não desfaz as outras liberações. */
+        for (Pedido v : pedidos.findByStatusAndPaid("concluido", "retido")) {
+            if (!vencido(v, agora)) continue;
+            String id = v.getId();
+            try { emNovaTransacao(() -> { pedidos.findByIdForUpdate(id).filter(p -> "retido".equals(p.getPaid()) && vencido(p, agora)).ifPresent(this::liberar); return null; }); }
+            catch (RuntimeException e) { log.warn("Liberação do pedido {} fica para a próxima volta: {}", id, e.getMessage()); }
+        }
+    }
+    private static boolean vencido(Pedido p, long agora) {
+        return "aguardando".equals(p.getExtra().get("liberacao")) && p.getExtra().get("liberarApos") instanceof Number n && n.longValue() <= agora;
     }
 
     private Pedido pedidoConcluidoDoCliente(String pedidoId, Long clienteId) {
-        Pedido p = pedidos.findById(pedidoId).orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
+        /* Linha travada: "abrir problema" não regrava "retido" por cima de uma liberação que acabou de acontecer. */
+        Pedido p = pedidos.findByIdForUpdate(pedidoId).orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
         if (!String.valueOf(clienteId).equals(p.getClientId())) throw erro(HttpStatus.NOT_FOUND, "Pedido não encontrado.");
         if (!"concluido".equals(p.getStatus()) || !"retido".equals(p.getPaid()) || !"aguardando".equals(p.getExtra().get("liberacao")))
             throw erro(HttpStatus.CONFLICT, "Este pagamento não está esperando confirmação.");
@@ -657,6 +693,9 @@ public class PagamentoService {
     @Transactional
     public void liberar(Pedido p) {
         if (!"retido".equals(p.getPaid())) return;
+        /* Várias liberações ao mesmo tempo (confirmações em paralelo, prazo vencendo junto, equipe decidindo): só a que reserva credita.
+           Sem isso, cada requisição lia "retido" antes de qualquer gravação e o repasse saía várias vezes do caixa. */
+        if (pedidos.reservarLiberacao(p.getId()) == 0) { if (em != null && em.contains(p)) em.refresh(p); return; }
         List<Cobranca> lista = doPedido(p.getId());
         BigDecimal pago = lista.stream().map(Cobranca::base).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal preco = BigDecimal.valueOf(p.getPrice() == null ? 0 : p.getPrice()).setScale(2, RoundingMode.HALF_UP);

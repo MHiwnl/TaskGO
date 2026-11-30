@@ -38,7 +38,8 @@ class PagamentoEstornoTest {
     private final NotificacaoService notificacoes = mock(NotificacaoService.class);
     private final ProvedorPix pix = mock(ProvedorPix.class);
     private final ObjectMapper json = new ObjectMapper();
-    private final PagamentoService svc = new PagamentoService("asaas", new BigDecimal("0.15"), cobrancas, mock(CartaoRepository.class),
+    private final CartaoRepository cartoes = mock(CartaoRepository.class);
+    private final PagamentoService svc = new PagamentoService("asaas", new BigDecimal("0.15"), cobrancas, cartoes,
             pedidos, usuarios, carteiras, transacoes, pix, mock(EventosService.class), mock(PublicacaoPedidoService.class));
 
     PagamentoEstornoTest() {
@@ -767,6 +768,62 @@ class PagamentoEstornoTest {
         verify(cobrancas, never()).concluirEstorno(any(), any(), anyLong(), any());
         verify(cobrancas, never()).liberarEstorno(any(), anyLong());
         verify(notificacoes, times(1)).criar(any(), any(), anyString(), eq("Devolução para conferir"), anyString(), anyString());
+    }
+
+    /* Regressão (pentest 30/11): várias liberações ao mesmo tempo (o cliente confirmando várias vezes, o prazo vencendo junto)
+       liam "retido" antes de qualquer gravação e o repasse saía do caixa uma vez por requisição. Agora só quem reserva credita. */
+    @Test void repasseSaiUmaVezSoComLiberacoesAoMesmoTempo() {
+        Pedido p = pedido("p1", "concluido", "retido"); p.setPrice(100.0); p.setProEmail("pro@exemplo.test");
+        when(cobrancas.findByPedidoIdOrderByCriadaEmAsc("p1")).thenReturn(List.of(simuladaPaga("c1", "100.00")));
+        Usuario pro = new Usuario(); pro.setId(9L);
+        when(usuarios.findByEmailIgnoreCase("pro@exemplo.test")).thenReturn(Optional.of(pro));
+        Carteira cart = mock(Carteira.class);
+        when(carteiras.findByUsuarioIdForUpdate(9L)).thenReturn(Optional.of(cart));
+        when(pedidos.reservarLiberacao("p1")).thenReturn(1, 0);
+
+        svc.liberar(p);
+        p.setPaid("retido");   // a segunda requisição leu "retido" antes de a primeira gravar
+        svc.liberar(p);
+
+        verify(cart, times(1)).creditar(any());
+    }
+
+    /* Regressão (pentest 30/11): com o Asaas ligado, a diferença de uma proposta aceita era cobrada no cartão SIMULADO, que aprova
+       sem cobrar; o repasse da diferença saía do caixa da TaskGO. Agora a diferença vai para o Asaas. */
+    @Test void diferencaDaPropostaCobraNoAsaasENaoNoSimulador() throws Exception {
+        Pedido p = pedido("p1", "a_caminho", "retido"); p.setPrice(150.0);
+        Cartao cartao = new Cartao("k1", 7L, "tok-1", "Visa", "1111", 12, 2099, "ANA", null, 1L);
+        Cobranca paga = asaasPaga("c1", "100.00"); paga.cartao(cartao, 1);
+        when(cobrancas.findByPedidoIdOrderByCriadaEmAsc("p1")).thenReturn(List.of(paga));
+        when(cartoes.findById("k1")).thenReturn(Optional.of(cartao));
+        Usuario cliente = new Usuario(); cliente.setId(7L); cliente.addExtra("asaasCliente", "cus_1");
+        when(usuarios.findById(7L)).thenReturn(Optional.of(cliente));
+        when(asaas.cobrarCartaoSalvo(any(), any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any())).thenReturn(json.readTree("{\"id\":\"pay_9\",\"status\":\"PENDING\"}"));
+
+        svc.aposMudarValor(p);
+
+        verify(asaas, times(1)).cobrarCartaoSalvo(eq("cus_1"), eq("tok-1"), eq(new BigDecimal("50.00")), eq(1), anyString(), anyString(), any());
+        verify(cobrancas, never()).save(org.mockito.ArgumentMatchers.<Cobranca>argThat(x -> "cartao-simulado".equals(x.getProvedor())));
+    }
+
+    /* Regressão (revisão de 30/11): a diferença da proposta ficou em análise no Asaas (sem pedir de novo ao cliente) e depois
+       o job a recusou. O pedido precisa voltar a pedir o pagamento da diferença; antes ficava sem caminho para pagar. */
+    @Test void diferencaRecusadaDepoisReabreOPagamento() throws Exception {
+        long agora = System.currentTimeMillis();
+        Pedido p = pedido("p1", "a_caminho", "retido"); p.setPrice(150.0);
+        Cobranca paga = asaasPaga("c1", "100.00");
+        Cobranca diferenca = new Cobranca("c2", "p1", 7L, "cartao", "complementar", new BigDecimal("50.00"), "asaas", agora - 31 * 60_000L);
+        when(cobrancas.findByMetodoAndStatusAndProvedorAndCriadaEmGreaterThan(eq("cartao"), eq(Cobranca.PENDENTE), eq("asaas"), anyLong())).thenReturn(List.of(diferenca));
+        when(cobrancas.findById("c2")).thenReturn(Optional.of(diferenca));
+        when(asaas.porReferencia("c2")).thenReturn(json.readTree("{\"data\":[]}"));
+        when(cobrancas.findByPedidoIdOrderByCriadaEmAsc("p1")).thenReturn(List.of(paga));
+        when(pedidos.findByIdForUpdate("p1")).thenReturn(Optional.of(p));
+
+        svc.conferirCartoesPendentes();
+
+        assertEquals(Cobranca.RECUSADA, diferenca.getStatus());
+        assertEquals(Boolean.TRUE, p.getExtra().get("pagamentoPendente"), "o pedido volta a pedir o pagamento da diferença");
+        verify(notificacoes).criar(eq(7L), eq("p1"), anyString(), eq("Pague a diferença"), anyString(), anyString());
     }
 
     /* Regressão (3): fora de transação, o POST ao Asaas acontece com a transação do Spring já encerrada. */

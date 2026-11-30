@@ -91,6 +91,14 @@ public class ResgateService {
     public void enviar(String saqueId) {
         SolicitacaoSaque s = saques.findById(saqueId).orElse(null);
         if (s == null || !"SOLICITADO".equals(s.getStatus())) return;
+        if (!pagamentos.asaasAtivo() && !pagamentos.simulado()) return;
+        /* O mesmo resgate enviado duas vezes ao mesmo tempo (pedido repetido com a mesma chave de idempotência): só quem reserva
+           o envio segue. Sem isso, os dois liam SOLICITADO e cada um mandava um Pix (ou devolvia a reserva duas vezes).
+           A reserva é gravada numa transação própria ANTES do Pix: se algo falhar depois de o Pix sair, o resgate não volta para
+           SOLICITADO (o que permitiria mandar outro); fica ENVIANDO e a conferência (conferirPendentes) passa para a equipe. */
+        long agora = System.currentTimeMillis();
+        Integer reservou = txNova == null ? saques.reservarEnvio(saqueId, agora) : txNova.execute(st -> saques.reservarEnvio(saqueId, agora));
+        if (reservou == null || reservou == 0) return;
         Usuario u = usuarios.findById(s.getUsuarioId()).orElse(null);
         ChavePix k = u == null ? null : chave(u);
         if (pagamentos.asaasAtivo()) {
@@ -111,9 +119,22 @@ public class ResgateService {
         }
     }
 
+    private org.springframework.transaction.support.TransactionTemplate txNova;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) void setTx(org.springframework.transaction.PlatformTransactionManager m) {
+        this.txNova = new org.springframework.transaction.support.TransactionTemplate(m);
+        this.txNova.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
     /* A cada 2 minutos confere as transferências em andamento. */
     @Scheduled(fixedDelay = 120_000, initialDelay = 60_000)
     public void conferirPendentes() {
+        /* Envio que ficou preso em ENVIANDO (o servidor caiu ou deu erro depois do Pix): pode ter saído ou não. Depois de
+           10 minutos vai para a conferência da equipe, que olha no Asaas; nunca é reenviado sozinho. */
+        long limite = System.currentTimeMillis() - 10 * 60_000L;
+        for (SolicitacaoSaque s : saques.findByStatus("ENVIANDO")) {
+            long desde = s.getEnvioEm() != null ? s.getEnvioEm() : s.getCriadaEm();
+            if (desde < limite) try { verificar(s); } catch (RuntimeException ignorar) { /* tenta de novo na próxima volta */ }
+        }
         if (!pagamentos.asaasAtivo()) return;
         for (SolicitacaoSaque s : saques.findByStatus("PROCESSANDO")) {
             try { conferirSeparado(s.getId()); } catch (RuntimeException ignorar) { /* tenta de novo na próxima volta */ }

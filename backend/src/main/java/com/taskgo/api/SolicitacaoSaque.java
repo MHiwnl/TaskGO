@@ -19,6 +19,9 @@ public class SolicitacaoSaque {
     @Column(name="criada_em",nullable=false) private long criadaEm;
     @Column(name="transferencia_id") private String transferenciaId;
     @Column(name="chave_pix") private String chavePix;
+    /* Hora em que o envio foi reservado (ENVIANDO): a conferência conta 10 minutos a partir daqui. */
+    @Column(name="envio_em") private Long envioEm;
+    public Long getEnvioEm(){return envioEm;}
 
     protected SolicitacaoSaque() {}
     public SolicitacaoSaque(String id,Long usuarioId,BigDecimal valor,String chaveIdempotencia,long criadaEm){this.id=id;this.usuarioId=usuarioId;this.valor=valor;this.chaveIdempotencia=chaveIdempotencia;this.criadaEm=criadaEm;this.status="SOLICITADO";}
