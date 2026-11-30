@@ -8,7 +8,9 @@
 
 ## Pendente
 - [x] **`'unsafe-inline'` fora do script-src** (29/11): 578 atributos de evento migrados para `js/core/acoes.js`, em 5 fases; teste `sem-inline` varre todo o código. Falta publicar o nginx de produção.
-- [ ] **Asaas de ponta a ponta no sandbox.** Bloqueio: a chave no `.env` é de produção (o sandbox responde `invalid_environment`). Precisa de uma chave do sandbox (conta em sandbox.asaas.com). Testar: cobrança, webhook, devolução e cancelamento de Pix vencido (se o Asaas recusar, "Gerar outro" fica preso no 409).
+- [x] **Asaas de ponta a ponta no sandbox** (30/11): cobrança Pix, webhook, pagamento, Pix vencido gerando outro e desistência com devolução. Corrigidos: cobrança removida no Asaas ficava pendente (c768c63) e devolução marcada como feita antes de o estorno sair (6931e89).
+- [ ] Asaas (você): ajustar a autorização de ações críticas para as chamadas pela API; sem isso, cada devolução espera alguém autorizar no painel.
+- [ ] Devolução: alarme para estorno em andamento há muito tempo; aviso ao cliente quando a devolução de obra, recorrente e plano sai; texto "assim que o banco liberar" também vale para "esperando autorização"; o status CANCELLED na resposta do Asaas gera um alerta por rodada.
 - [ ] **Leitor de tela real (NVDA)** em pedir serviço e pagar. Precisa de uma pessoa usando.
 - [x] **Acessibilidade do painel de equipe/admin** (28/11): 0 violações axe e sem rolagem lateral nos 4 papéis.
 - [ ] **Craft Anything "apenas examinar" no TaskGO** para o TCC. Bloqueio: a ferramenta pede aprovação do usuário para abrir o site (Configurações do Craft Anything ou aprovar quando perguntar).
