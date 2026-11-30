@@ -6,7 +6,7 @@
 const PG={config:null,cartoes:null,carregando:false,depoisDoCartao:null};
 const CARTOES_TESTE=[['4111 1111 1111 1111','Visa, aprovado'],['5555 5555 5555 4444','Mastercard, aprovado'],['4000 0000 0000 0002','Recusado pelo banco'],['4000 0000 0000 9995','Sem limite']];
 const TX_ROTULO={PAGAMENTO:'Pagamento de pedido',REPASSE:'Recebido por serviço',ESTORNO:'Devolução',SAQUE_RESERVADO:'Resgate por Pix',RESGATE:'Resgate por Pix',TROCO_ENVIADO:'Troco online enviado',TROCO_RECEBIDO:'Troco recebido',RECEBIDO_DINHEIRO:'Recebido em dinheiro (fora da carteira)',TAXA_DINHEIRO:'Taxa de serviço em dinheiro',PENDENCIA_PAGA:'Pendência paga'};
-const TX_STATUS={PENDENTE:'em andamento',CONCLUIDA:'concluído',FALHOU:'não enviado, valor devolvido',SOLICITADO:'solicitado',PROCESSANDO:'enviando',CONCLUIDO:'enviado'};
+const TX_STATUS={PENDENTE:'em andamento',CONCLUIDA:'concluído',FALHOU:'não enviado, valor devolvido',SOLICITADO:'solicitado',PROCESSANDO:'enviando',CONCLUIDO:'enviado',ENVIANDO:'Enviando',VERIFICAR:'Em conferência'};
 function statusTx(s){return TX_STATUS[String(s).toUpperCase()]||String(s).toLowerCase();}
 
 function pagamentoLigado(){return !DEMO_MODE&&PG.config&&PG.config.modo&&PG.config.modo!=='desligado';}

@@ -134,7 +134,7 @@ public class FotoPedidoService {
     private ServicosProfissional servicosPro;
     @org.springframework.beans.factory.annotation.Autowired(required = false) void setServicosPro(ServicosProfissional s) { this.servicosPro = s; }
     boolean podeVerDoPedido(Pedido p, TaskgoPrincipal quem) {
-        if (participante(p, quem) || equipe(quem)) return true;
+        if (participante(p, quem) || equipeDoPedido(p, quem)) return true;
         if (AjudaRapida.eh(p)) return p.getProEmail() == null && ChamarAgoraService.convidado(p, quem.id());
         return "profissional".equalsIgnoreCase(quem.tipo()) && "aguardando".equals(p.getStatus()) && p.getProEmail() == null
                 && usuarios.findById(quem.id()).map(u -> servicosPro != null ? servicosPro.faz(u, p.getService()) : u.getService() != null && u.getService().equalsIgnoreCase(String.valueOf(p.getService()))).orElse(false);
@@ -143,6 +143,11 @@ public class FotoPedidoService {
         return quem.email().equalsIgnoreCase(String.valueOf(p.getClientEmail())) || quem.email().equalsIgnoreCase(String.valueOf(p.getProEmail()));
     }
     static boolean equipe(TaskgoPrincipal quem) { return PapelEquipe.equipe(quem.tipo()); }
+    /* A equipe vê a foto do pedido com motivo de moderação (a mesma regra da conversa) ou em pagamento com problema aberto. */
+    private boolean equipeDoPedido(Pedido p, TaskgoPrincipal quem) {
+        if (equipeDaConversa(p, quem)) return true;
+        return PapelEquipe.areas(PapelEquipe.papelDe(quem, moderacao)).contains(PapelEquipe.Area.PAGAMENTOS) && "problema".equals(p.getExtra().get("liberacao"));
+    }
     private boolean equipeDaConversa(Pedido p, TaskgoPrincipal quem) {
         if (moderacao == null || !PapelEquipe.areas(PapelEquipe.papelDe(quem, moderacao)).contains(PapelEquipe.Area.MODERACAO)) return false;
         Long clienteId = idDe(p.getClientEmail()), proId = idDe(p.getProEmail());

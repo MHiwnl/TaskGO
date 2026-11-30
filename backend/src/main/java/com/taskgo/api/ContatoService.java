@@ -23,6 +23,9 @@ public class ContatoService {
     private String destino="taskgo.adm@gmail.com";
     @org.springframework.beans.factory.annotation.Autowired(required=false) void setDestino(@org.springframework.beans.factory.annotation.Value("${taskgo.contato.email:taskgo.adm@gmail.com}") String destino){if(destino!=null&&!destino.isBlank())this.destino=destino.trim();}
 
+    /* Nome e assunto vão para o cabeçalho do e-mail: quebras e controles viram espaço (sem Bcc injetado). */
+    static String cabecalho(String s){return s.replaceAll("\\p{Cntrl}"," ");}
+
     public ContatoResponse receber(ContatoRequest request,String clientIp){
         if(request==null||blank(request.nome())||request.nome().trim().length()>120||request.email()==null||request.email().length()>254||!EMAIL.matcher(request.email().trim()).matches()
                 ||blank(request.assunto())||request.assunto().trim().length()>120||blank(request.mensagem())||request.mensagem().trim().length()>5000)
@@ -32,7 +35,7 @@ public class ContatoService {
         long now=clock.millis();Contato saved=repository.save(new Contato(java.util.UUID.randomUUID().toString(),request.nome().trim(),request.email().trim().toLowerCase(java.util.Locale.ROOT),request.assunto().trim(),request.mensagem().trim(),now));
         if(email!=null&&email.canalPronto()){
             try{
-                email.enviarContato(destino,saved.getEmail(),"[Contato TaskGO] "+saved.getAssunto()+" — "+saved.getNome(),
+                email.enviarContato(destino,saved.getEmail(),"[Contato TaskGO] "+cabecalho(saved.getAssunto())+" — "+cabecalho(saved.getNome()),
                         "Nome: "+saved.getNome()+"\nE-mail: "+saved.getEmail()+"\nAssunto: "+saved.getAssunto()+"\n\n"+saved.getMensagem()+"\n\nResponda este e-mail para falar com a pessoa.");
                 saved.emailStatus("enviado");
             }catch(RuntimeException falha){saved.emailStatus("falhou");}

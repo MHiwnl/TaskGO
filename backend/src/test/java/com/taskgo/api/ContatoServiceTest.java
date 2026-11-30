@@ -40,4 +40,9 @@ class ContatoServiceTest {
         assertEquals(429,assertThrows(ResponseStatusException.class,()->service.receber(req,"127.0.0.1")).getStatusCode().value());
         verify(repository,times(5)).save(any(Contato.class));
     }
+    @Test void nomeEAssuntoComQuebraDeLinhaNaoAbremCabecalhoNovo(){
+        EmailRecuperacaoSenha email=mock(EmailRecuperacaoSenha.class);when(email.canalPronto()).thenReturn(true);service.setEmail(email);
+        service.receber(new ContatoService.ContatoRequest("Ana\r\nBcc: x@y.com","ana@example.com","Oi\r\nBcc: x@y.com","Preciso de ajuda",""),"127.0.0.1");
+        verify(email).enviarContato(eq("taskgo.adm@gmail.com"),eq("ana@example.com"),eq("[Contato TaskGO] Oi  Bcc: x@y.com — Ana  Bcc: x@y.com"),anyString());
+    }
 }
