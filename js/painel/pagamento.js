@@ -393,7 +393,7 @@ function rotuloPagamentoPedido(o){
   if(o.formaPagamento==='pix_direto'&&!o.paid)return 'Pix ao profissional, depois do serviço';
   if(o.formaPagamento==='cartao_maquininha'&&!o.paid)return 'Cartão na maquininha do profissional';
   if(o.status==='concluido'&&o.paid==='retido')return o.liberacao==='problema'?'Retido, em análise':'Esperando confirmação';
-  return ({retido:'Pago, com a TaskGO até concluir',liberado:'Pago e repassado',estornando:'Devolvendo ao cliente',estornado:'Devolvido',dinheiro:'Pago em dinheiro',pix_direto:'Pago por Pix ao profissional',cartao_maquininha:'Pago no cartão (maquininha)',nao_pago:'Não pago (pendência)',pago_depois:'Pago depois (pendência)'})[o.paid]||'—';
+  return ({retido:'Pago, com a TaskGO até concluir',liberado:'Pago e repassado',estornando:'Devolvendo ao cliente',estornado:'Devolvido',dinheiro:'Pago em dinheiro',pix_direto:'Pago por Pix ao profissional',cartao_maquininha:'Pago no cartão (maquininha)',nao_pago:'Não pago (pendência)',pago_depois:'Pago depois (pendência)',presumido:'Considerado pago (prazo de 48 h)'})[o.paid]||'—';
 }
 
 /* ---------- Resgate do profissional (chave Pix) ---------- */

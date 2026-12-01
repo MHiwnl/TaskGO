@@ -10,6 +10,7 @@ public interface DenunciaRepository extends JpaRepository<Denuncia, String> {
     boolean existsByDenuncianteIdAndPedidoId(Long denuncianteId, String pedidoId);
     boolean existsByPedidoIdAndStatus(String pedidoId, String status);
     long countByDenunciadoId(Long denunciadoId);
+    boolean existsByDenunciadoIdAndStatus(Long denunciadoId, String status);
     long countByStatus(String status);
     List<Denuncia> findByStatusOrderByCriadaEmAsc(String status, org.springframework.data.domain.Pageable pagina);
     long countByPedidoId(String pedidoId);

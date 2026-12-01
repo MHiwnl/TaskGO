@@ -125,7 +125,9 @@ function pagamentosCliente(){
   return '<section class="carteira-bloco"><h2 class="sub">Serviços pagos</h2>'+
     (pagos.length?'<ul class="mov-lista">'+pagos.map(o=>'<li><div><b>'+esc(svc(o.service).n)+'</b><small>'+dataHora(o.completedAt||o.created)+' · '+esc(o.professionalName||'Profissional')+' · '+esc(rotuloPagamentoPedido(o))+'</small></div>'+
       '<span class="mov-valor">'+money(o.price)+'</span><button type="button" class="btn btn-ghost btn-sm" data-click="baixarRecibo" data-args="'+esc(JSON.stringify([o.id]))+'">'+ic('file')+'Recibo</button></li>').join('')+'</ul>':
-      '<p class="muted" style="margin-top:8px">Quando um serviço seu for concluído, ele aparece aqui com o recibo.</p>')+'</section>';
+      /* Mesmo estado vazio das outras telas da área (sem .card: a seção já traz a linha de cima). */
+      '<div class="emptystate">'+ic('file')+'<b>Nenhum pagamento aqui</b><p style="margin-top:6px">Quando um serviço seu for concluído, ele aparece aqui com o recibo.</p>'+
+      '<a class="btn btn-primary" style="margin-top:16px" href="#/app/contratar">Contratar agora</a></div>')+'</section>';
 }
 function resgateEditarChave(){RESGATE.editar=true;render();}
 function autorizaCartaoNovo(){novoCartao(c=>{autorizaTaxa.cartao=c.id;render();});}

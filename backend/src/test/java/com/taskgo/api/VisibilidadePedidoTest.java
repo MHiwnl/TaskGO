@@ -75,9 +75,18 @@ class VisibilidadePedidoTest {
         when(pedidos.findByClientEmailIgnoreCaseAndStatusIgnoreCaseAndProEmailIsNull("cli@x.com", "aguardando")).thenReturn(List.of(aberto("chaveiro")));
         assertEquals(404, statusFoto(pro));
     }
-    @Test void clienteVeAPropriaFotoEEquipeVe() {
+    @Test void clienteVeAPropriaFoto() {
         assertEquals(200, statusFoto(cliente));
-        assertEquals(200, statusFoto(usuario(9L, "sup@x.com", "suporte")));
+    }
+    /* Pentest 01/12/2026: qualquer papel da equipe baixava a foto de qualquer cliente, sem motivo. */
+    @Test void equipeSoVeFotoDeClienteComMotivoDeModeracao() {
+        ModeracaoService moderacao = mock(ModeracaoService.class);
+        fotos.setModeracao(moderacao);
+        Usuario sup = usuario(9L, "sup@x.com", "suporte"), fin = usuario(10L, "fin@x.com", "financeiro");
+        assertEquals(404, statusFoto(sup), "sem denúncia nem recurso em análise");
+        when(moderacao.motivoParaVerPessoa(1L)).thenReturn(true);
+        assertEquals(200, statusFoto(sup), "suporte tem a área de moderação");
+        assertEquals(404, statusFoto(fin), "financeiro não tem a área de moderação, mesmo com motivo");
     }
     @Test void outroClienteNaoVe() {
         when(usuarios.findById(3L)).thenReturn(Optional.of(ajudante));

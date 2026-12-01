@@ -32,6 +32,8 @@ public class PropostaController {
     private PagamentoService pagamentos;
     private AgendaService agenda;
     @org.springframework.beans.factory.annotation.Autowired(required = false) void setAgendaService(AgendaService agenda) { this.agenda = agenda; }
+    private DinheiroService dinheiro;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) void setDinheiro(DinheiroService d) { this.dinheiro = d; }
     private ExigenciaVerificacao exigencia;
     @org.springframework.beans.factory.annotation.Autowired(required = false) void setExigencia(ExigenciaVerificacao e) { this.exigencia = e; }
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -84,6 +86,7 @@ public class PropostaController {
             if (!DisponibilidadeController.online(profissional))
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Você está offline. Fique online para enviar propostas.");
             if (agenda != null) agenda.exigirLivre(profissional, p);
+            if (dinheiro != null) dinheiro.exigirTaxasEmDia(profissional.getId());
             autor = "profissional";
         } else if (dono(p, u)) {
             if (body.profissionalId() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Informe o profissional da contraproposta.");

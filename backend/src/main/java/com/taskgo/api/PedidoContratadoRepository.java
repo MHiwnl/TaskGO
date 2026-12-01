@@ -100,6 +100,9 @@ public interface PedidoContratadoRepository extends JpaRepository<Pedido, String
     int reservarLiberacao(@Param("id") String id);
     /* Reserva o registro do pagamento direto: só o primeiro "recebi" passa (o segundo espera o primeiro e encontra 0 linhas). */
     @Modifying(flushAutomatically = true)
+    /* Pagamento direto presumido (DinheiroService.presumirRecebidos): concluídos sem registro de pagamento até o prazo. */
+    @Query("select p from Pedido p where lower(p.status) = 'concluido' and p.paid is null and p.completedAt is not null and p.completedAt < :antes")
+    List<Pedido> concluidosSemPagamentoAntes(@Param("antes") long antes);
     @Query("update Pedido p set p.paid = :forma where p.id = :id and (p.paid is null or p.paid = 'estornado')")
     int reservarPagamentoDireto(@Param("id") String id, @Param("forma") String forma);
     List<Pedido> findByClientEmailIgnoreCaseOrProEmailIgnoreCaseOrderByCreatedDesc(String clientEmail, String proEmail);

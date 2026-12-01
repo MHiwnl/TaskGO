@@ -36,6 +36,15 @@ class PedidoControllerTest {
         controller.estimar(p,auth);
         assertNull(p.getEmailCliente());verify(repository,never()).save(any());
     }
+    /* Regressão: cliente logado gravava estimativas sem limite (uma conta enchia o banco em laço). */
+    @Test void estimarClienteNoLimiteDevolveSemGravar(){
+        var principal=new TaskgoPrincipal(4L,"a@b.com","Ana","cliente",null);
+        var auth=UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());
+        when(repository.countByEmailClienteIgnoreCase("a@b.com")).thenReturn((long)PedidoController.MAX_ESTIMATIVAS);
+        PedidoEstimativa p=new PedidoEstimativa();p.setServico("hidraulica");
+        assertSame(p,controller.estimar(p,auth));
+        verify(repository,never()).save(any());
+    }
     @Test void estimarClienteLogadoGravaComOEmailDaSessao(){
         var principal=new TaskgoPrincipal(4L,"a@b.com","Ana","cliente",null);
         var auth=UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());

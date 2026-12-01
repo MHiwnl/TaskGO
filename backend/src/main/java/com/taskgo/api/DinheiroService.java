@@ -151,6 +151,19 @@ public class DinheiroService {
         if (d.signum() > 0) throw erro(HttpStatus.CONFLICT, "Você tem " + reais(d) + " em aberto de um serviço não pago. " + (pagamentos.direto() ? "Pague direto a quem atendeu (a chave Pix está no pedido) para fazer novos pedidos." : "Pague na Carteira, com cartão ou com o saldo da carteira, para fazer novos pedidos."));
     }
 
+    /* Quem atende com taxa da TaskGO em aberto há mais de uma semana (o ciclo do balanço semanal) não aceita nem propõe.
+       Antes a taxa acumulava sem limite: só o balanço avisava. */
+    static final long PRAZO_TAXA_MS = 7L * 24 * 60 * 60 * 1000;
+    public void exigirTaxasEmDia(Long trabalhadorId) {
+        if (trabalhadorId == null) return;
+        long limite = System.currentTimeMillis() - PRAZO_TAXA_MS;
+        BigDecimal vencido = pendencias.findByUsuarioIdAndStatusOrderByCriadaEmAsc(trabalhadorId, Pendencia.ABERTA).stream()
+                .filter(x -> Pendencia.TAXA_DINHEIRO.equals(x.getTipo()) && x.getCriadaEm() < limite)
+                .map(Pendencia::restante).reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (vencido.signum() > 0) throw erro(HttpStatus.CONFLICT,
+                "Você tem " + reais(vencido) + " de taxas da TaskGO vencidas há mais de 7 dias. Pague na Carteira para aceitar novos pedidos.");
+    }
+
     public BigDecimal taxaCancelamento(BigDecimal preco) {
         BigDecimal t = preco.multiply(taxaCancelamento).setScale(2, RoundingMode.HALF_UP).max(cancelamentoMinimo).min(cancelamentoMaximo);
         return t.min(preco).setScale(2, RoundingMode.HALF_UP);
@@ -167,6 +180,7 @@ public class DinheiroService {
         if (pix || cartao) { recebido = null; trocoOnline = false; }
         String forma = pix ? PIX_DIRETO : cartao ? MAQUININHA : DINHEIRO;
         if ("estornando".equals(p.getPaid())) throw erro(HttpStatus.CONFLICT, "A devolução do pagamento online ainda está em andamento. Tente de novo em alguns minutos.");
+        exigirNaoPresumido(p);
         if (p.getPaid() != null && !"estornado".equals(p.getPaid())) throw erro(HttpStatus.CONFLICT, "O pagamento deste pedido já foi registrado.");
         BigDecimal preco = preco(p);
         BigDecimal entregue = (recebido == null ? preco : recebido).setScale(2, RoundingMode.HALF_UP);
@@ -210,12 +224,86 @@ public class DinheiroService {
         return Map.of("recebido", entregue, "troco", troco, "trocoOnline", online, "taxa", taxa);
     }
 
+    /* ---------------- pagamento presumido ---------------- */
+
+    /* Pedido direto concluído sem "recebi" nem "cliente não pagou": passado o prazo, o pagamento é presumido e a taxa nasce.
+       Antes, a taxa só nascia quando quem atendeu registrava o recebimento; sem o clique, nunca havia taxa. */
+    static final long PRAZO_INFORMAR_MS = 48L * 60 * 60 * 1000;
+    static final String PRESUMIDO = "presumido";
+
+    @Scheduled(fixedDelay = 600_000, initialDelay = 120_000)
+    public void presumirRecebidos() {
+        if (!pagamentos.direto()) return;
+        long antes = System.currentTimeMillis() - PRAZO_INFORMAR_MS;
+        for (Pedido v : pedidos.concluidosSemPagamentoAntes(antes)) {
+            if (!direto(v)) continue;
+            String id = v.getId();
+            /* Uma transação por pedido: um erro não desfaz os outros. */
+            try { if (txNova != null) txNova.executeWithoutResult(st -> presumir(id)); else presumir(id); }
+            catch (RuntimeException e) { log.warn("Pagamento presumido do pedido {} fica para a próxima volta: {}", id, e.getMessage()); }
+        }
+    }
+
+    /** Presume o pagamento de um pedido direto vencido. Linha travada: não corre junto com "recebi" ou "não pagou". */
+    void presumir(String pedidoId) {
+        Pedido p = pedidos.findByIdForUpdate(pedidoId).orElse(null);
+        if (p == null || !direto(p) || !"concluido".equals(p.getStatus()) || p.getPaid() != null) return;
+        /* Obra e recorrente cobram a taxa por etapa e por vez ("etapa:<id>", "rec:<id>"): presumir aqui cobraria de novo, sobre o total. */
+        if (ObraService.eh(p) || RecorrenteService.eh(p)) return;
+        if (p.getCompletedAt() == null || p.getCompletedAt() > System.currentTimeMillis() - PRAZO_INFORMAR_MS) return;
+        Long pro = p.getProEmail() == null ? null : usuarios.findByEmailIgnoreCase(p.getProEmail()).map(Usuario::getId).orElse(null);
+        BigDecimal taxa = preco(p).multiply(pagamentos.taxaDe(p)).setScale(2, RoundingMode.HALF_UP);
+        long agora = System.currentTimeMillis();
+        Map<String, Object> e = new LinkedHashMap<>(p.getExtra()); e.put("pagamentoPresumidoEm", agora); e.put("liberacao", "dinheiro"); p.setExtra(e);
+        p.setPaid(PRESUMIDO);
+        pedidos.save(p);
+        /* Auditoria antes da taxa: registrarTaxa pode cobrar o cartão, e nada que falhe depois disso deve desfazer a pendência. */
+        auditar(pro, "Pagamento presumido 48 horas depois de concluir, sem registro de recebimento; taxa de " + reais(taxa), null, p.getId());
+        /* Id da taxa fixo pela origem: rodar duas vezes não cria outra. */
+        registrarTaxa(pro, p.getId(), "pedido:" + p.getId(), taxa);
+        if (pro != null) avisar(pro, p.getId(), "Pagamento considerado recebido",
+                "Passaram 48 horas da conclusão sem registro do pagamento. A taxa de " + reais(taxa) + " foi lançada na sua Carteira.", "presumido:" + p.getId());
+    }
+
+    private static void exigirNaoPresumido(Pedido p) {
+        if (PRESUMIDO.equals(p.getPaid())) throw erro(HttpStatus.CONFLICT,
+                "Passaram 48 horas da conclusão: o pagamento foi considerado recebido. Se o cliente não pagou, fale com o suporte.");
+    }
+
+    private org.springframework.transaction.support.TransactionTemplate txNova;
+    @Autowired(required = false) void setTx(org.springframework.transaction.PlatformTransactionManager m) {
+        this.txNova = new org.springframework.transaction.support.TransactionTemplate(m);
+        this.txNova.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DinheiroService.class);
+
+    /* ---------------- cliente cancelou com quem atende no local ---------------- */
+
+    /** Pago direto: o cliente cancelou depois de "chegou". Fica a taxa de cancelamento a favor de quem atendeu, como em "não pagou". */
+    @Transactional
+    public void clienteCancelouNoLocal(Pedido p) {
+        if (!direto(p) || !"cancelado".equals(p.getStatus())) return;
+        Long cliente = clienteId(p);
+        Long pro = p.getProEmail() == null ? null : usuarios.findByEmailIgnoreCase(p.getProEmail()).map(Usuario::getId).orElse(null);
+        if (cliente == null || pro == null || pendencias.findByPedidoIdAndTipo(p.getId(), Pendencia.TAXA_CANCELAMENTO).isPresent()) return;
+        BigDecimal valor = taxaCancelamento(preco(p));
+        if (valor.signum() <= 0) return;
+        pendencias.save(new Pendencia(UUID.randomUUID().toString(), cliente, pro, p.getId(), Pendencia.TAXA_CANCELAMENTO, valor, System.currentTimeMillis()));
+        auditar(cliente, "Cancelou com quem atende já no local: taxa de cancelamento de " + reais(valor), cliente, p.getId());
+        avisar(cliente, p.getId(), "Taxa de cancelamento de " + reais(valor),
+                "Você cancelou depois que quem atende chegou. Pague a taxa direto a essa pessoa (a chave Pix está no pedido) para fazer novos pedidos.", "cancelou-local:" + p.getId());
+        avisar(pro, p.getId(), "Taxa de cancelamento a receber", "O cliente cancelou depois que você chegou. Ficou uma taxa de " + reais(valor) + " a seu favor.", "cancelou-local-pro:" + p.getId());
+        eventos.enviar(cliente, "pedido", p.getId());
+        eventos.enviar(pro, "pedido", p.getId());
+    }
+
     /* ---------------- cliente não pagou ---------------- */
 
     @Transactional
     public Pedido naoPago(String pedidoId, TaskgoPrincipal quem) {
         Pedido p = pedidoDoAtendente(pedidoId, quem);
         if (!direto(p)) throw erro(HttpStatus.CONFLICT, "Este pedido não é pago direto a quem atende.");
+        exigirNaoPresumido(p);
         if (p.getPaid() != null && !"estornado".equals(p.getPaid())) throw erro(HttpStatus.CONFLICT, "O pagamento deste pedido já foi registrado.");
         if (!java.util.Set.of("chegou", "em_andamento", "concluido").contains(p.getStatus())) throw erro(HttpStatus.CONFLICT, "Só dá para informar depois de chegar ao local.");
         Long cliente = clienteId(p);

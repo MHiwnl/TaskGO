@@ -207,6 +207,10 @@ public class PedidoContratadoController {
                     .ifPresent(a -> { String obs = localizacoes.exigirPertoDoEndereco(a); if (obs != null) { moderacao.registrar(p.id(), "pedido", obs, p.id(), a.getId()); pedido.addExtra("chegadaImprecisa", true); } });
         String antes = pedidos.findById(id).map(Pedido::getStatus).orElse(null);
         Pedido atualizado=service.atualizar(id, p.email(), pedido);
+        /* Pago direto: o cliente cancelou com quem atende já no local → taxa de cancelamento a favor de quem atendeu. */
+        if (dinheiro != null && "cancelado".equals(atualizado.getStatus()) && "chegou".equals(antes)
+                && p.email().equalsIgnoreCase(String.valueOf(atualizado.getClientEmail())))
+            dinheiro.clienteCancelouNoLocal(atualizado);
         if ("cancelado".equals(atualizado.getStatus()) && !"cancelado".equals(antes))
             moderacao.registrar(p.id(), "cancelamento", "Cancelou o pedido de " + atualizado.getService() + (atualizado.getCancelReason() == null ? "" : " (" + atualizado.getCancelReason() + ")"), p.id(), atualizado.getId());
         if (pagamentos != null && !java.util.Objects.equals(antes, atualizado.getStatus())) {
@@ -243,7 +247,7 @@ public class PedidoContratadoController {
         boolean recorrente = RecorrenteService.eh(antes) && recorrentes != null;
         if (recorrente) recorrentes.exigirLivre(eu, antes);
         else if (agenda != null && "profissional".equalsIgnoreCase(eu.getTipo())) agenda.exigirLivre(eu, antes);
-        if (dinheiro != null) dinheiro.exigirChaveParaAceitar(eu, antes);
+        if (dinheiro != null) { dinheiro.exigirChaveParaAceitar(eu, antes); dinheiro.exigirTaxasEmDia(eu.getId()); }
         Pedido aceito = service.aceitar(id, p.email());
         if (recorrente) aceito = recorrentes.aoAceitar(aceito, eu);
         moderacao.registrar(p.id(), "pedido", "Aceitou o pedido de " + nomeServico(aceito.getService()), p.id(), id);

@@ -39,14 +39,18 @@ public class PedidoController {
         return ResponseEntity.ok(ApiPage.from(result.map(PedidoEstimativaDto::from)));
     }
 
+    static final int MAX_ESTIMATIVAS = 50;
+
     @PostMapping("/estimar")
     public PedidoEstimativa estimar(@RequestBody PedidoEstimativa pedido, Authentication auth) {
         pedido.setId(null);
         String email = auth != null && auth.getPrincipal() instanceof TaskgoPrincipal p && "cliente".equalsIgnoreCase(p.tipo()) ? p.email() : null;
         pedido.setEmailCliente(email);
         /* Sem cliente logado, ninguém lê a estimativa depois (listar é pelo e-mail): devolve sem gravar,
-           para o endpoint público não virar inserção anônima ilimitada no banco. */
-        return email == null ? pedido : repository.save(pedido);
+           para o endpoint público não virar inserção anônima ilimitada no banco. Cliente logado guarda até
+           MAX_ESTIMATIVAS; passou disso, a estimativa volta sem gravar (uma conta não enche o banco em laço). */
+        if (email == null || repository.countByEmailClienteIgnoreCase(email) >= MAX_ESTIMATIVAS) return pedido;
+        return repository.save(pedido);
     }
 
     private TaskgoPrincipal principal(Authentication auth) {

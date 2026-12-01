@@ -184,6 +184,9 @@ public class PedidoService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O cliente só pode cancelar o próprio pedido.");
         if (novoStatus != null && !novoStatus.equals(pedido.getStatus()) && !transicaoPermitida(pedido.getStatus(), novoStatus))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Transição de status inválida.");
+        /* Pago direto e serviço em andamento: o cliente não cancela sozinho (cancelava sem taxa e quem atendeu ficava sem recurso). */
+        if (cliente && "cancelado".equals(novoStatus) && "em_andamento".equals(pedido.getStatus()) && DinheiroService.direto(pedido))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "O serviço já começou e não pode ser cancelado por aqui. Combine com quem atende pelo chat ou abra um chamado no suporte.");
         if ("chegou".equals(novoStatus) && "pendente".equals(pedido.getExtra().get("confirmacaoCliente")))
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Espere o cliente confirmar você antes de ir.");
         if ("chegou".equals(novoStatus) && Boolean.TRUE.equals(pedido.getExtra().get("pagamentoPendente")))

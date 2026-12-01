@@ -57,3 +57,8 @@ O filtro automático pode continuar (está informado e serve para prevenir fraud
 - [x] Teste de integração (H2) provando que abrir a conversa grava os registros "acesso" — ConversaAcessoIntegrationTest (falha com readOnly, passa sem).
 - [x] Corrida no recorrer — V34 uk_recursos_um_em_analise + 409 (segundoRecursoSimultaneoRecebe409).
 - [x] tests/navegador.test.cjs instável — ir() espera o conteúdo até 20 s (a frio passava de 6,8 s).
+
+## Plano Pro: desistência repetida (pentest 30/11, item M5) — decisão sua
+Hoje o profissional assina, paga, usa o Pro e desiste em até 7 dias com devolução integral, quantas vezes quiser (`PlanoService.desistivel` diz de propósito que uma desistência anterior não impede outra). Provado no local: 2 ciclos seguidos, as 2 cobranças devolvidas. Custo: benefício do Pro de graça e a tarifa do Asaas em cada devolução.
+- [ ] Decidir se o direito de arrependimento (CDC, art. 49) vale para o profissional que usa a plataforma para trabalhar e, se valer, se pode ser limitado (ex.: devolução integral só na primeira contratação, ou uma a cada 12 meses).
+- [ ] Depois da decisão: mudar `PlanoService.desistivel` e o texto dos Termos sobre o Plano Pro, com teste de regressão.

@@ -137,6 +137,13 @@ public class ModeracaoService {
     }
 
     /* Motivo para a equipe abrir a conversa do pedido, ou null. Só denúncia ou recurso em análise abre. */
+    /** Motivo de moderação para ver dados da própria pessoa (ex.: foto de perfil): denúncia contra ela ou recurso dela em análise. */
+    public boolean motivoParaVerPessoa(Long usuarioId) {
+        if (usuarioId == null) return false;
+        return (denuncias != null && denuncias.existsByDenunciadoIdAndStatus(usuarioId, Denuncia.EM_ANALISE))
+                || (recursos != null && recursos.existsByUsuarioIdAndStatus(usuarioId, Recurso.EM_ANALISE));
+    }
+
     public String motivoAcessoConversa(String pedidoId, Long clienteId, Long proId) {
         if (pedidoId == null) return null;
         if (denuncias != null && denuncias.existsByPedidoIdAndStatus(pedidoId, Denuncia.EM_ANALISE)) return "denúncia em análise";
