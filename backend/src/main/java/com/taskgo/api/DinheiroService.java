@@ -96,12 +96,17 @@ public class DinheiroService {
     /* Uma taxa por origem ("etapa:<id>", "visita:<id>", "rec:<id>"): o id da pendência vem da origem, então um "recebi" repetido
        não cria nem cobra outra. Em paralelo, o segundo insert espera o primeiro e falha antes de cobrar o cartão. */
     public void registrarTaxa(Long trabalhadorId, String pedidoId, String origem, BigDecimal taxa) {
-        if (trabalhadorId == null || taxa == null || taxa.signum() <= 0) return;
+        Pendencia nova = criarTaxa(trabalhadorId, pedidoId, origem, taxa);
+        if (nova != null) cobrarTaxaAutomatica(trabalhadorId, nova);
+    }
+    /** Grava a taxa (id fixo pela origem) e desconta do saldo, sem cobrar cartão. Devolve null se já existia ou não há taxa. */
+    Pendencia criarTaxa(Long trabalhadorId, String pedidoId, String origem, BigDecimal taxa) {
+        if (trabalhadorId == null || taxa == null || taxa.signum() <= 0) return null;
         String id = "taxa:" + origem;
-        if (pendencias.existsById(id)) return;
+        if (pendencias.existsById(id)) return null;
         Pendencia nova = pendencias.saveAndFlush(new Pendencia(id, trabalhadorId, null, pedidoId, Pendencia.TAXA_DINHEIRO, taxa.setScale(2, RoundingMode.HALF_UP), System.currentTimeMillis()));
         descontarTaxas(trabalhadorId);
-        cobrarTaxaAutomatica(trabalhadorId, nova);
+        return nova;
     }
     private ObraService obras;
     private RecorrenteService recorrentes;
@@ -238,31 +243,37 @@ public class DinheiroService {
         for (Pedido v : pedidos.concluidosSemPagamentoAntes(antes)) {
             if (!direto(v)) continue;
             String id = v.getId();
-            /* Uma transação por pedido: um erro não desfaz os outros. */
-            try { if (txNova != null) txNova.executeWithoutResult(st -> presumir(id)); else presumir(id); }
-            catch (RuntimeException e) { log.warn("Pagamento presumido do pedido {} fica para a próxima volta: {}", id, e.getMessage()); }
+            /* Uma transação por pedido: um erro não desfaz os outros. A taxa é gravada e confirmada ANTES de cobrar o cartão:
+               se a cobrança falhar depois, o pedido já está presumido e a próxima volta não cobra de novo. */
+            Pendencia taxa;
+            try { taxa = txNova != null ? txNova.execute(st -> presumir(id)) : presumir(id); }
+            catch (RuntimeException e) { log.warn("Pagamento presumido do pedido {} fica para a próxima volta: {}", id, e.getMessage()); continue; }
+            if (taxa == null) continue;
+            try { if (txNova != null) txNova.executeWithoutResult(st -> cobrarTaxaAutomatica(taxa.getUsuarioId(), taxa)); else cobrarTaxaAutomatica(taxa.getUsuarioId(), taxa); }
+            catch (RuntimeException e) { log.warn("Cobrança automática da taxa {} falhou; fica em aberto na Carteira: {}", taxa.getId(), e.getMessage()); }
         }
     }
 
-    /** Presume o pagamento de um pedido direto vencido. Linha travada: não corre junto com "recebi" ou "não pagou". */
-    void presumir(String pedidoId) {
+    /** Presume o pagamento de um pedido direto vencido e grava a taxa (sem cobrar cartão; quem chama cobra depois de confirmar).
+        Linha travada: não corre junto com "recebi" ou "não pagou". Devolve a taxa criada, ou null. */
+    Pendencia presumir(String pedidoId) {
         Pedido p = pedidos.findByIdForUpdate(pedidoId).orElse(null);
-        if (p == null || !direto(p) || !"concluido".equals(p.getStatus()) || p.getPaid() != null) return;
+        if (p == null || !direto(p) || !"concluido".equals(p.getStatus()) || p.getPaid() != null) return null;
         /* Obra e recorrente cobram a taxa por etapa e por vez ("etapa:<id>", "rec:<id>"): presumir aqui cobraria de novo, sobre o total. */
-        if (ObraService.eh(p) || RecorrenteService.eh(p)) return;
-        if (p.getCompletedAt() == null || p.getCompletedAt() > System.currentTimeMillis() - PRAZO_INFORMAR_MS) return;
+        if (ObraService.eh(p) || RecorrenteService.eh(p)) return null;
+        if (p.getCompletedAt() == null || p.getCompletedAt() > System.currentTimeMillis() - PRAZO_INFORMAR_MS) return null;
         Long pro = p.getProEmail() == null ? null : usuarios.findByEmailIgnoreCase(p.getProEmail()).map(Usuario::getId).orElse(null);
         BigDecimal taxa = preco(p).multiply(pagamentos.taxaDe(p)).setScale(2, RoundingMode.HALF_UP);
         long agora = System.currentTimeMillis();
         Map<String, Object> e = new LinkedHashMap<>(p.getExtra()); e.put("pagamentoPresumidoEm", agora); e.put("liberacao", "dinheiro"); p.setExtra(e);
         p.setPaid(PRESUMIDO);
         pedidos.save(p);
-        /* Auditoria antes da taxa: registrarTaxa pode cobrar o cartão, e nada que falhe depois disso deve desfazer a pendência. */
         auditar(pro, "Pagamento presumido 48 horas depois de concluir, sem registro de recebimento; taxa de " + reais(taxa), null, p.getId());
         /* Id da taxa fixo pela origem: rodar duas vezes não cria outra. */
-        registrarTaxa(pro, p.getId(), "pedido:" + p.getId(), taxa);
+        Pendencia nova = criarTaxa(pro, p.getId(), "pedido:" + p.getId(), taxa);
         if (pro != null) avisar(pro, p.getId(), "Pagamento considerado recebido",
                 "Passaram 48 horas da conclusão sem registro do pagamento. A taxa de " + reais(taxa) + " foi lançada na sua Carteira.", "presumido:" + p.getId());
+        return nova;
     }
 
     private static void exigirNaoPresumido(Pedido p) {
@@ -283,12 +294,20 @@ public class DinheiroService {
     @Transactional
     public void clienteCancelouNoLocal(Pedido p) {
         if (!direto(p) || !"cancelado".equals(p.getStatus())) return;
+        /* Chegada sem confirmação do GPS (precisão ruim ou longe do endereço): o cliente pode ter cancelado justamente por não haver
+           ninguém na porta. Sem prova da chegada, não há taxa. */
+        if (Boolean.TRUE.equals(p.getExtra().get("chegadaImprecisa"))) return;
         Long cliente = clienteId(p);
         Long pro = p.getProEmail() == null ? null : usuarios.findByEmailIgnoreCase(p.getProEmail()).map(Usuario::getId).orElse(null);
         if (cliente == null || pro == null || pendencias.findByPedidoIdAndTipo(p.getId(), Pendencia.TAXA_CANCELAMENTO).isPresent()) return;
         BigDecimal valor = taxaCancelamento(preco(p));
         if (valor.signum() <= 0) return;
-        pendencias.save(new Pendencia(UUID.randomUUID().toString(), cliente, pro, p.getId(), Pendencia.TAXA_CANCELAMENTO, valor, System.currentTimeMillis()));
+        long agora = System.currentTimeMillis();
+        pendencias.save(new Pendencia(UUID.randomUUID().toString(), cliente, pro, p.getId(), Pendencia.TAXA_CANCELAMENTO, valor, agora));
+        /* Mesma marcação do "não pagou": é ela que mostra "Pague com a chave Pix" ao cliente e "O cliente me pagou" a quem atendeu. */
+        Map<String, Object> e = new LinkedHashMap<>(p.getExtra()); e.put("naoPago", Map.of("valor", valor, "tipo", Pendencia.TAXA_CANCELAMENTO, "em", agora)); p.setExtra(e);
+        p.setPaid("nao_pago");
+        pedidos.save(p);
         auditar(cliente, "Cancelou com quem atende já no local: taxa de cancelamento de " + reais(valor), cliente, p.getId());
         avisar(cliente, p.getId(), "Taxa de cancelamento de " + reais(valor),
                 "Você cancelou depois que quem atende chegou. Pague a taxa direto a essa pessoa (a chave Pix está no pedido) para fazer novos pedidos.", "cancelou-local:" + p.getId());
@@ -301,7 +320,9 @@ public class DinheiroService {
 
     @Transactional
     public Pedido naoPago(String pedidoId, TaskgoPrincipal quem) {
-        Pedido p = pedidoDoAtendente(pedidoId, quem);
+        /* Linha travada (primeira leitura na transação): não corre junto com o pagamento presumido nem com "recebi". */
+        Pedido p = pedidos.findByIdForUpdate(pedidoId).orElseThrow(() -> erro(HttpStatus.NOT_FOUND, "Pedido não encontrado."));
+        if (p.getProEmail() == null || !quem.email().equalsIgnoreCase(p.getProEmail())) throw erro(HttpStatus.NOT_FOUND, "Pedido não encontrado.");
         if (!direto(p)) throw erro(HttpStatus.CONFLICT, "Este pedido não é pago direto a quem atende.");
         exigirNaoPresumido(p);
         if (p.getPaid() != null && !"estornado".equals(p.getPaid())) throw erro(HttpStatus.CONFLICT, "O pagamento deste pedido já foi registrado.");

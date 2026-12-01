@@ -64,7 +64,7 @@ function blocoDinheiroPedido(o,isPro){
     const np=o.naoPago||{};
     h=isPro?cab('Não pago','tag-danger')+'<p class="t2">O cliente ficou devendo '+money(np.valor)+' e não faz novos pedidos até pagar a você.</p>'+
         '<button class="btn btn-primary" data-click="pendenciaRecebida" data-args="'+esc(JSON.stringify([id]))+'">'+ic('check')+'O cliente me pagou</button>':
-      cab('Pendência em aberto','tag-danger')+'<p class="t2">Quem atendeu informou que o pagamento não foi feito. Enquanto não pagar, você não faz novos pedidos.</p>'+blocoChavePix(o.id,'Pague');
+      cab('Pendência em aberto','tag-danger')+'<p class="t2">'+(np.tipo==='taxa_cancelamento'?'Ficou a taxa de cancelamento de '+money(np.valor)+', porque o pedido foi cancelado com quem atende já no local.':'Quem atendeu informou que o pagamento não foi feito.')+' Enquanto não pagar, você não faz novos pedidos.</p>'+blocoChavePix(o.id,'Pague');
   }else if(o.paid==='cartao_maquininha'){
     const d=o.dinheiro||{};
     h=isPro?cab('Recebido no cartão','tag-ok')+'<dl class="resumo-pedido">'+linha('Cliente pagou',money(d.recebido))+linha('Taxa TaskGO','− '+money(d.taxa))+'</dl>':

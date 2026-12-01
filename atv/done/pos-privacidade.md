@@ -16,7 +16,14 @@ Pedido: "Oq mais agora?" → "Faça TUDO ISSO" → "Termine" (01/12/2026).
 ## Validação
 - Backend 328/328 (+4 do Postgres pulados na suíte H2); Postgres 4/4; frontend 52/52; API recompilada e no ar.
 - Revisão feita por mim (os agentes bateram no limite de uso): achou e corrigiu a taxa em dobro de obra/recorrente no job, a auditoria depois da cobrança do cartão e a mensagem do M2 que prometia um cancelamento pelo suporte que não existe.
-- [ ] PENDENTE: `revisor` no diff de dinheiro e reteste ao vivo do `seguranca` (M1/M2/M3) — os dois pararam no limite de uso; rodar depois das 15h.
+- [x] `revisor` (depois do limite de uso): achou 3 bloqueantes, todos corrigidos com teste — o `@Modifying` tinha caído do UPDATE do "recebi" (quebraria o recebimento direto); o cancelamento no local não marcava o pedido, e cliente/profissional ficavam sem botão para quitar; o lote do job podia travar com pedidos que ele ignora (filtro foi para o SQL). Também: o job grava a taxa e só depois cobra o cartão (sem cobrança dupla em rollback) e "não pagou" trava a linha. Veredito final: sem bloqueante.
+- [x] `seguranca` ao vivo na versão corrigida: M1, M2 e M3 passaram (taxa única, 409 depois de presumido, taxa de cancelamento R$ 10/30/50, bloqueio e baixa, obra/recorrente fora). A brecha de "cheguei" falso com GPS impreciso foi fechada para o cancelamento pelo cliente (sem prova de chegada, sem taxa).
+- [x] Produção: 0 pedidos diretos vencidos sem pagamento, então nenhuma taxa retroativa na primeira volta do job.
+
+## Pendências que ficaram (não bloqueiam)
+- "Não pagou" em "chegou" com chegada imprecisa ainda gera taxa de cancelamento (caminho antigo); a correção é recusar precisão ruim na chegada ou não cobrar sem prova.
+- Orçamento de obra e visita técnica não passam pelo bloqueio de taxa vencida (M3).
+- Um pedido cujo presumir sempre falha volta ao topo do lote; com 200 assim o job pararia.
 
 ## Decisões (dá para trocar)
 - 48 h para informar o pagamento antes de presumir; 7 dias de tolerância da taxa antes de bloquear; 50 estimativas por cliente.

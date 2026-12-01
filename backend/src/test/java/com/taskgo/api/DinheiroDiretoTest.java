@@ -60,6 +60,24 @@ class DinheiroDiretoTest {
         assertEquals(0, new BigDecimal("15.00").compareTo(taxa.getValue().getValor()));
         assertEquals(2L, taxa.getValue().getUsuarioId());
     }
+    /* Revisão: cobrar o cartão na mesma transação que grava a taxa deixava, num rollback, a próxima volta do job cobrar de novo.
+       Agora presumir só grava; o job cobra depois, uma vez. */
+    @Test void presumirNaoCobraOCartaoEOJobCobraUmaVezDepois() {
+        direto("concluido", 49 * HORA);
+        pro.addExtra(DinheiroService.CARTAO_TAXA, "cartao-1");
+        when(usuarios.findById(2L)).thenReturn(Optional.of(pro));
+        when(pagamentos.ativo()).thenReturn(true);
+        Cobranca paga = mock(Cobranca.class); when(paga.getStatus()).thenReturn(Cobranca.PAGA);
+        when(pagamentos.cobrar(any(), anyLong(), anyString(), anyString(), anyInt(), any(), anyString())).thenReturn(paga);
+
+        assertNotNull(d.presumir("p1"));
+        verify(pagamentos, never()).cobrar(any(), anyLong(), anyString(), anyString(), anyInt(), any(), anyString());
+
+        Pedido outro = direto("concluido", 49 * HORA);
+        when(pedidos.concluidosSemPagamentoAntes(anyLong())).thenReturn(List.of(outro));
+        d.presumirRecebidos();
+        verify(pagamentos, times(1)).cobrar(any(), eq(2L), eq("cartao"), eq("cartao-1"), eq(1), any(), eq("pendencia"));
+    }
     @Test void dentroDoPrazoNadaAcontece() {
         Pedido p = direto("concluido", 1 * HORA);
         d.presumir("p1");
@@ -116,8 +134,19 @@ class DinheiroDiretoTest {
         assertEquals(1L, pend.getValue().getUsuarioId(), "devida pelo cliente");
         assertEquals(2L, pend.getValue().getCredorId(), "a favor de quem atendeu");
         assertEquals(0, new BigDecimal("20.00").compareTo(pend.getValue().getValor()), "20% de R$ 100, entre R$ 10 e R$ 50");
+        /* Revisão: sem a marcação, nem o cliente via como pagar nem quem atendeu via "O cliente me pagou". */
+        assertEquals("nao_pago", p.getPaid());
+        assertEquals(Pendencia.TAXA_CANCELAMENTO, ((Map<?, ?>) p.getExtra().get("naoPago")).get("tipo"));
+        verify(pedidos).save(p);
         d.clienteCancelouNoLocal(p);
         verify(pendencias, times(1)).save(any());
+    }
+    /* Reteste do seguranca: "cheguei" falso com precisão inflada e o cliente, sem ninguém na porta, cancela. Sem prova, sem taxa. */
+    @Test void chegadaSemConfirmacaoDoGpsNaoGeraTaxaDeCancelamento() {
+        Pedido p = direto("cancelado", null); p.addExtra("chegadaImprecisa", true);
+        d.clienteCancelouNoLocal(p);
+        verify(pendencias, never()).save(any());
+        assertNull(p.getPaid());
     }
     @Test void pedidoOnlineNaoGeraTaxaDeCancelamentoAqui() {
         Pedido p = direto("cancelado", null); p.getExtra().put(DinheiroService.FORMA, DinheiroService.ONLINE);

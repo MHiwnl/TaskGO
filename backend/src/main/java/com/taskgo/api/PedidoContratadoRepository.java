@@ -98,11 +98,15 @@ public interface PedidoContratadoRepository extends JpaRepository<Pedido, String
     @Modifying(flushAutomatically = true)
     @Query("update Pedido p set p.paid = 'liberando' where p.id = :id and p.paid = 'retido'")
     int reservarLiberacao(@Param("id") String id);
+    /* Pagamento direto presumido (DinheiroService.presumirRecebidos): concluídos sem registro de pagamento até o prazo, em lotes de 200.
+       O filtro de forma direta, obra e recorrente fica no SQL: se ficasse só na memória, 200 pedidos que o job ignora (e que nunca
+       mudam) ocupariam o lote para sempre e nenhum direto seria presumido. O extra é JSON compacto em texto. */
+    @Query(value = "select * from pedidos where lower(status) = 'concluido' and paid is null and completed_at is not null and completed_at < :antes"
+            + " and (extra like '%\"formaPagamento\":\"pix_direto\"%' or extra like '%\"formaPagamento\":\"dinheiro\"%' or extra like '%\"formaPagamento\":\"cartao_maquininha\"%')"
+            + " and extra not like '%\"obra\":true%' and extra not like '%\"recorrente\":{%' order by completed_at limit 200", nativeQuery = true)
+    List<Pedido> concluidosSemPagamentoAntes(@Param("antes") long antes);
     /* Reserva o registro do pagamento direto: só o primeiro "recebi" passa (o segundo espera o primeiro e encontra 0 linhas). */
     @Modifying(flushAutomatically = true)
-    /* Pagamento direto presumido (DinheiroService.presumirRecebidos): concluídos sem registro de pagamento até o prazo. */
-    @Query("select p from Pedido p where lower(p.status) = 'concluido' and p.paid is null and p.completedAt is not null and p.completedAt < :antes")
-    List<Pedido> concluidosSemPagamentoAntes(@Param("antes") long antes);
     @Query("update Pedido p set p.paid = :forma where p.id = :id and (p.paid is null or p.paid = 'estornado')")
     int reservarPagamentoDireto(@Param("id") String id, @Param("forma") String forma);
     List<Pedido> findByClientEmailIgnoreCaseOrProEmailIgnoreCaseOrderByCreatedDesc(String clientEmail, String proEmail);
