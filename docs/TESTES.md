@@ -27,6 +27,19 @@ Para executar apenas o teste JPA isolado:
 mvn -Dtest=UsuarioRepositoryIntegrationTest test
 ```
 
+### Testes no PostgreSQL real
+
+Os testes com nome `*PostgresTest` só rodam contra um Postgres de verdade; na suíte normal (H2) eles são pulados. Com o TaskGO no ar (`.\scripts\iniciar.ps1`):
+
+```powershell
+.\scripts\testar-postgres.ps1
+```
+
+O script cria um banco vazio `taskgo_corrida` no Postgres do docker-compose (o `taskgo_db` não é tocado), aplica todas as migrações Flyway, valida o esquema com o Hibernate, roda os testes e apaga o banco no fim. Hoje ele cobre:
+
+- **Migrações:** as migrações V1 em diante aplicam num banco vazio e batem com as entidades (`ddl-auto=validate`).
+- **Corridas de dinheiro** (`CorridaDinheiroPostgresTest`): várias liberações do mesmo repasse ao mesmo tempo creditam o profissional uma vez só, sem deadlock; o mesmo resgate disparado várias vezes ao mesmo tempo manda um Pix só; e a segunda transação espera a primeira e depois não reserva nada. Com as travas removidas, o teste falha (8 Pix em vez de 1; deadlock na liberação).
+
 A suíte Node e toda a suíte Maven são executadas por `.github/workflows/testes.yml` em cada push e pull request. A pipeline falha se qualquer teste falhar e também verifica a sintaxe JavaScript.
 
 ## Cobertura existente
@@ -37,7 +50,7 @@ O backend usa JUnit 5, Mockito, Spring Boot Test, MockMvc e Spring Security Test
 
 ## Limites conhecidos
 
-- O teste H2 não valida compatibilidade com PostgreSQL, migrações Flyway no PostgreSQL nem persistência de todos os agregados. É necessário adicionar uma suíte PostgreSQL isolada antes de afirmar esses resultados.
+- A suíte H2 não valida compatibilidade com PostgreSQL. A suíte `*PostgresTest` cobre as migrações e as corridas de dinheiro, mas roda só na máquina (`.\scripts\testar-postgres.ps1`), não no GitHub Actions; as demais consultas seguem validadas só no H2.
 - Não há suíte Playwright/E2E configurada; fluxos completos no navegador e integração conjunta frontend/API não foram validados.
 - Pagamentos e login social não possuem integração real habilitada. Os testes locais não representam cobranças, webhooks ou autenticação de provedores.
 - E-mail de recuperação não foi exercitado contra um servidor de captura. Os testes existentes verificam regras locais e controllers isoladamente.
