@@ -16,7 +16,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PedidoContratadoController.class)
-@Import({SecurityConfig.class, AuthController.class})
+@Import({SecurityConfig.class, AuthController.class, VisibilidadePedido.class})
 class OportunidadeControllerSecurityTest {
     @Autowired MockMvc mvc;
     @MockitoBean PedidoService service;
@@ -59,6 +59,9 @@ class OportunidadeControllerSecurityTest {
         TaskgoPrincipal pro = new TaskgoPrincipal(2L, "pro@taskgo.com", "Pro", "profissional", "pro_2");
         Pedido pedido = new Pedido(); pedido.setId("o-2"); pedido.setService("hidraulica");
         pedido.setStatus("aguardando"); pedido.setAddress("Rua privada, 99"); pedido.setClientEmail("cliente@taskgo.com");
+        /* Profissional da categoria do pedido: pode abrir o detalhe (VisibilidadePedido). */
+        Usuario eu = new Usuario(); eu.setId(2L); eu.setEmail("pro@taskgo.com"); eu.setTipo("profissional"); eu.setService("hidraulica");
+        when(usuarios.findById(2L)).thenReturn(java.util.Optional.of(eu));
         when(service.listarDoUsuario("pro@taskgo.com")).thenReturn(List.of());
         when(service.encontrarDisponivel("o-2")).thenReturn(java.util.Optional.of(pedido));
 
@@ -66,5 +69,17 @@ class OportunidadeControllerSecurityTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value("o-2"))
                 .andExpect(jsonPath("$.address").doesNotExist())
                 .andExpect(jsonPath("$.clientEmail").doesNotExist());
+    }
+
+    /* Pentest 01/12/2026: antes, qualquer profissional abria qualquer pedido aberto pelo id (nome e id do cliente). */
+    @Test void detalheDeOportunidadeDeOutraCategoriaNaoAbre() throws Exception {
+        TaskgoPrincipal pro = new TaskgoPrincipal(2L, "pro@taskgo.com", "Pro", "profissional", "pro_2");
+        Pedido pedido = new Pedido(); pedido.setId("o-3"); pedido.setService("hidraulica"); pedido.setStatus("aguardando"); pedido.setClientEmail("cliente@taskgo.com");
+        Usuario eu = new Usuario(); eu.setId(2L); eu.setEmail("pro@taskgo.com"); eu.setTipo("profissional"); eu.setService("chaveiro");
+        when(usuarios.findById(2L)).thenReturn(java.util.Optional.of(eu));
+        when(service.listarDoUsuario("pro@taskgo.com")).thenReturn(List.of());
+        when(service.encontrarDisponivel("o-3")).thenReturn(java.util.Optional.of(pedido));
+
+        mvc.perform(get("/api/pedidos/contratados/o-3").with(user(pro))).andExpect(status().isNotFound());
     }
 }

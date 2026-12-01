@@ -9,7 +9,9 @@ const S=Store.load();
 const me=()=>S.users.find(u=>u.id===S.session)||null;
 const proById=id=>S.pros.find(p=>p.id===id)||S.users.find(u=>u.proId===id)||null;
 function clientOf(o){
-  return S.users.find(u=>u.id===o.clientId||String(u.email||'').toLowerCase()===String(o.clientEmail||'').toLowerCase())||(S.clients||[]).find(c=>c.id===o.clientId)||
+  /* Sem e-mail no pedido (o profissional não o recebe antes da confirmação), '' casaria com qualquer conta sem e-mail. */
+  const email=String(o.clientEmail||'').toLowerCase();
+  return S.users.find(u=>u.id===o.clientId||(email&&String(u.email||'').toLowerCase()===email))||(S.clients||[]).find(c=>c.id===o.clientId)||
      {id:o.clientId,name:o.clientName||'Cliente',phone:o.clientPhone||'',address:o.address,since:null,photo:fotoDoPedido(o.clientUid,o.clientTemFoto)};
 }
 function fotoDoPedido(uid,tem){return uid&&tem&&typeof API_BASE_URL!=='undefined'?API_BASE_URL+'/api/fotos/'+encodeURIComponent(uid):null;}

@@ -8,7 +8,8 @@ const CONVERSA_ABERTA=['a_caminho','chegou','em_andamento','agendado'];
 /* Uma conversa por pessoa: os pedidos com o mesmo profissional (ou cliente) viram uma conversa só.
    As mensagens continuam ligadas ao pedido em que foram escritas; a nova vai para o pedido mais recente em andamento. */
 function chaveConversa(o){
-  const outro=ladoAtende(o)?(o.clientEmail||o.clientId):(o.proEmail||o.proId);
+  /* Cliente pelo id: o e-mail dele não chega ao profissional antes da confirmação nem depois do cancelamento. */
+  const outro=ladoAtende(o)?(o.clientId||o.clientEmail):(o.proEmail||o.proId);
   return 'p:'+String(outro||o.id).toLowerCase();
 }
 function myChats(){

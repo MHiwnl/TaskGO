@@ -19,15 +19,17 @@ public record OportunidadePedidoDto(String id, String service, String notes, Lon
         return new OportunidadePedidoDto(id, service, notes, created, status, price, sched, urgente, clienteNome, clienteNota, clienteAvaliacoes,
                 bairro, clienteUid, clienteTemFoto, agora, km, fotos, motivo, obra, recorrente, respostas);
     }
+    /** Tira e-mail e telefone escritos pelo cliente nas notas (também usado no aceite pendente, em PedidoRespostaAdvice). */
+    static String semContato(String notes) {
+        if (notes == null) return null;
+        return notes.replaceAll("(?i)[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}", "[contato removido]")
+                .replaceAll("(?<!\\d)(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- .]?\\d{4}(?!\\d)", "[telefone removido]");
+    }
     public static OportunidadePedidoDto from(Pedido pedido) { return from(pedido, null, null, 0, null, false); }
     public static OportunidadePedidoDto from(Pedido pedido, String clienteNome, Double clienteNota, int clienteAvaliacoes) { return from(pedido, clienteNome, clienteNota, clienteAvaliacoes, null, false); }
     @SuppressWarnings("unchecked")
     public static OportunidadePedidoDto from(Pedido pedido, String clienteNome, Double clienteNota, int clienteAvaliacoes, Long clienteUid, boolean clienteTemFoto) {
-        String notes = pedido.getNotes();
-        if (notes != null) {
-            notes = notes.replaceAll("(?i)[\\w.+-]+@[\\w.-]+\\.[a-z]{2,}", "[contato removido]")
-                    .replaceAll("(?<!\\d)(?:\\+?55\\s*)?(?:\\(?\\d{2}\\)?\\s*)?9?\\d{4}[- .]?\\d{4}(?!\\d)", "[telefone removido]");
-        }
+        String notes = semContato(pedido.getNotes());
         Object bairro = pedido.getExtra().get("bairro");
         return new OportunidadePedidoDto(pedido.getId(), pedido.getService(), notes,
                 pedido.getCreated(), pedido.getStatus(), pedido.getPrice(), pedido.getSched(),

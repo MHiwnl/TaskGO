@@ -130,14 +130,13 @@ public class FotoPedidoService {
         fotos.delete(f);
     }
 
-    /* Do pedido: quem participa, a equipe e, enquanto o pedido está aberto, os profissionais da categoria. */
-    private ServicosProfissional servicosPro;
-    @org.springframework.beans.factory.annotation.Autowired(required = false) void setServicosPro(ServicosProfissional s) { this.servicosPro = s; }
+    /* Do pedido: quem participa, a equipe com motivo e, enquanto o pedido está aberto, quem pode ver a oportunidade
+       (a mesma regra do detalhe: categoria, verificação, convite do Chamar agora, recusados). Sem a regra carregada, nega. */
+    private VisibilidadePedido visibilidade;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) void setVisibilidade(VisibilidadePedido v) { this.visibilidade = v; }
     boolean podeVerDoPedido(Pedido p, TaskgoPrincipal quem) {
         if (participante(p, quem) || equipeDoPedido(p, quem)) return true;
-        if (AjudaRapida.eh(p)) return p.getProEmail() == null && ChamarAgoraService.convidado(p, quem.id());
-        return "profissional".equalsIgnoreCase(quem.tipo()) && "aguardando".equals(p.getStatus()) && p.getProEmail() == null
-                && usuarios.findById(quem.id()).map(u -> servicosPro != null ? servicosPro.faz(u, p.getService()) : u.getService() != null && u.getService().equalsIgnoreCase(String.valueOf(p.getService()))).orElse(false);
+        return visibilidade != null && visibilidade.abertoVisivelPara(usuarios.findById(quem.id()).orElse(null), p);
     }
     static boolean participante(Pedido p, TaskgoPrincipal quem) {
         return quem.email().equalsIgnoreCase(String.valueOf(p.getClientEmail())) || quem.email().equalsIgnoreCase(String.valueOf(p.getProEmail()));

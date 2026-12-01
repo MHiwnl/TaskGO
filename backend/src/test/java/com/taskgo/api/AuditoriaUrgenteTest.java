@@ -74,4 +74,33 @@ class AuditoriaUrgenteTest {
         @SuppressWarnings("unchecked") Map<String, Object> depois = (Map<String, Object>) advice.beforeBodyWrite(p, null, null, null, null, null);
         assertEquals("Rua A, 10", depois.get("address")); assertFalse(depois.containsKey("code"));
     }
+
+    /* Reteste do pentest 01/12/2026: o e-mail do cliente chegava ao profissional antes da confirmação e depois do cancelamento. */
+    @SuppressWarnings("unchecked")
+    @Test void profissionalNaoVeContatoDoClienteAntesDaConfirmacaoNemDepoisDeCancelar() {
+        PedidoRespostaAdvice advice = new PedidoRespostaAdvice(new com.fasterxml.jackson.databind.ObjectMapper());
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                new TaskgoPrincipal(2L, "pro@x.com", "Pro", "profissional", null), null, java.util.List.of()));
+        Pedido p = pedido("o_abc126"); p.setStatus("a_caminho"); p.setProEmail("pro@x.com"); p.setClientEmail("cli@x.com");
+        p.setAddress("Rua A, 10"); p.addExtra("clientPhone", "81999990000"); p.addExtra("confirmacaoCliente", "pendente");
+        p.setNotes("Me chame em fulano@exemplo.test ou 81 98888-7777");
+        Map<String, Object> pendente = (Map<String, Object>) advice.beforeBodyWrite(p, null, null, null, null, null);
+        assertFalse(pendente.containsKey("clientEmail")); assertFalse(pendente.containsKey("clientPhone"));
+        String notas = String.valueOf(pendente.get("notes"));
+        assertFalse(notas.contains("fulano@") || notas.contains("98888"), "contato nas notas some no pendente: " + notas);
+
+        p.addExtra("confirmacaoCliente", "confirmada");
+        Map<String, Object> confirmado = (Map<String, Object>) advice.beforeBodyWrite(p, null, null, null, null, null);
+        assertEquals("cli@x.com", confirmado.get("clientEmail")); assertEquals("81999990000", confirmado.get("clientPhone"));
+        assertEquals("Me chame em fulano@exemplo.test ou 81 98888-7777", confirmado.get("notes"));
+
+        p.setStatus("cancelado");
+        Map<String, Object> cancelado = (Map<String, Object>) advice.beforeBodyWrite(p, null, null, null, null, null);
+        assertFalse(cancelado.containsKey("clientEmail")); assertFalse(cancelado.containsKey("clientPhone")); assertFalse(cancelado.containsKey("address"));
+
+        /* A equipe continua vendo o e-mail no pedido cancelado (suporte e disputas). */
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+                new TaskgoPrincipal(9L, "sup@x.com", "Sup", "suporte", null), null, java.util.List.of()));
+        assertEquals("cli@x.com", ((Map<String, Object>) advice.beforeBodyWrite(p, null, null, null, null, null)).get("clientEmail"));
+    }
 }

@@ -54,6 +54,8 @@ public class PedidoContratadoController {
     void setPagamentos(PagamentoService pagamentos) { this.pagamentos = pagamentos; }
     private ServicosProfissional servicosPro;
     @org.springframework.beans.factory.annotation.Autowired(required = false) void setServicosPro(ServicosProfissional s) { this.servicosPro = s; }
+    private VisibilidadePedido visibilidade;
+    @org.springframework.beans.factory.annotation.Autowired(required = false) void setVisibilidade(VisibilidadePedido v) { this.visibilidade = v; }
     private DinheiroService dinheiro;
     private ObraService obras;
     @org.springframework.beans.factory.annotation.Autowired(required = false) void setObras(ObraService obras) { this.obras = obras; }
@@ -181,12 +183,11 @@ public class PedidoContratadoController {
         Pedido relacionado = service.listarDoUsuario(principal.email()).stream()
                 .filter(p -> p.getId().equals(id)).findFirst().orElse(null);
         if (relacionado != null) return relacionado;
-        /* Quem ajuda (não profissional) só vê a ajuda rápida para a qual foi chamado. */
-        if (!"profissional".equalsIgnoreCase(principal.tipo()))
-            return service.encontrarDisponivel(id).filter(x -> AjudaRapida.eh(x) && ChamarAgoraService.convidado(x, principal.id())).<Object>map(this::oportunidade)
-                    .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND));
-        if (exigencia != null) exigencia.exigirParaAtender(principal.id());
-        return service.encontrarDisponivel(id).<Object>map(this::oportunidade)
+        if ("profissional".equalsIgnoreCase(principal.tipo()) && exigencia != null) exigencia.exigirParaAtender(principal.id());
+        /* Pedido aberto: só quem pode vê-lo pela regra única (ajuda rápida para quem foi chamado; profissional da categoria,
+           verificado, convidado se for Chamar agora, fora dos recusados). Antes, qualquer profissional abria qualquer pedido pelo id. */
+        Usuario eu = usuarios.findById(principal.id()).orElse(null);
+        return service.encontrarDisponivel(id).filter(x -> visibilidade != null && visibilidade.abertoVisivelPara(eu, x)).<Object>map(this::oportunidade)
                 .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND));
     }
 
@@ -235,6 +236,10 @@ public class PedidoContratadoController {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "O cliente escolheu outro profissional para este pedido.");
         if (ChamarAgoraService.modoAgora(antes) && !ChamarAgoraService.convidado(antes, p.id()))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT, "Este chamado não foi enviado para você.");
+        /* Só aceita pedido da própria categoria (como na proposta); antes qualquer profissional aceitava qualquer um
+           e ganhava acesso aos dados do cliente. */
+        if (!ajuda && !(visibilidade != null ? visibilidade.faz(eu, antes.getService()) : String.valueOf(antes.getService()).equalsIgnoreCase(String.valueOf(eu.getService()))))
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "Você não atende a categoria deste pedido.");
         boolean recorrente = RecorrenteService.eh(antes) && recorrentes != null;
         if (recorrente) recorrentes.exigirLivre(eu, antes);
         else if (agenda != null && "profissional".equalsIgnoreCase(eu.getTipo())) agenda.exigirLivre(eu, antes);

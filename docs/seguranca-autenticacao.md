@@ -16,7 +16,7 @@ O TaskGo agora usa sessão HTTP do Spring Security. O navegador recebe o cookie 
 | `GET /api/auth/sessao` | Sessão autenticada; devolve somente os dados de perfil necessários. |
 | `POST /api/auth/logout` | Sessão autenticada e CSRF; invalida a sessão. |
 | `PUT /api/auth/perfil`, `GET/PUT /api/auth/dados`, `PUT /api/auth/senha`, `DELETE /api/auth/conta` | Sessão autenticada; opera somente na conta da sessão. Troca de senha e exclusão exigem a senha atual. |
-| `POST /api/pedidos/estimar` | Público para permitir estimativas antes do login; o e-mail do corpo é descartado. |
+| `POST /api/pedidos/estimar` | Público para permitir estimativas antes do login; o e-mail do corpo é descartado. Só grava para cliente logado (com o e-mail da sessão); para os demais devolve a estimativa sem gravar. |
 | `GET /api/pedidos` | Sessão autenticada; lista apenas estimativas associadas ao e-mail da sessão. |
 | `POST /api/pedidos/contratados` | Cliente autenticado; e-mail e ID do cliente são substituídos pelos valores da sessão. Profissional pré-selecionado é validado no banco. |
 | `GET /api/pedidos/contratados`, `GET /{id}`, `PUT /{id}` | Sessão autenticada e propriedade do pedido; profissional pode consultar oportunidades ainda disponíveis. |

@@ -15,13 +15,15 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Foto de perfil entre cliente e profissional.
- * A foto do profissional pode ser vista por qualquer conta logada; a do cliente,
- * só por profissionais, pela equipe e pelo próprio cliente (cliente não vê foto de outro cliente).
+ * A foto do profissional pode ser vista por qualquer conta logada; a do cliente, só pelo próprio cliente,
+ * pela equipe e por quem tem motivo de ver um pedido dele (VisibilidadePedido.fotoDoClienteVisivel).
  */
 @RestController
 public class FotoController {
     private final UsuarioRepository usuarios;
+    private VisibilidadePedido visibilidade;
     public FotoController(UsuarioRepository usuarios) { this.usuarios = usuarios; }
+    @org.springframework.beans.factory.annotation.Autowired(required = false) void setVisibilidade(VisibilidadePedido v) { this.visibilidade = v; }
 
     /** A foto fica nos dados da conta como data URL (data:image/jpeg;base64,...). */
     static String foto(Usuario u) {
@@ -36,7 +38,10 @@ public class FotoController {
         if (auth == null || !(auth.getPrincipal() instanceof TaskgoPrincipal eu)) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
         Usuario alvo = usuarios.findById(usuarioId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         boolean alvoCliente = "cliente".equalsIgnoreCase(alvo.getTipo());
-        if (alvoCliente && "cliente".equalsIgnoreCase(eu.tipo()) && !eu.id().equals(usuarioId)) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        /* Foto de cliente: ele mesmo, a equipe, ou quem tem motivo de ver um pedido dele (regra em VisibilidadePedido).
+           Antes, qualquer profissional baixava a de qualquer cliente pelo id sequencial. Sem a regra carregada, nega. */
+        if (alvoCliente && !eu.id().equals(usuarioId) && !PapelEquipe.equipe(eu.tipo())
+                && (visibilidade == null || !visibilidade.fotoDoClienteVisivel(eu, alvo))) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         String dataUrl = foto(alvo);
         if (dataUrl == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         int virgula = dataUrl.indexOf(',');

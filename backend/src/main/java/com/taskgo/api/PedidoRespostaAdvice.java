@@ -39,8 +39,19 @@ public class PedidoRespostaAdvice implements ResponseBodyAdvice<Object> {
         if (email != null && p.getClientEmail() != null && email.trim().toLowerCase(Locale.ROOT).equals(p.getClientEmail().trim().toLowerCase(Locale.ROOT))) return p;
         @SuppressWarnings("unchecked") Map<String, Object> copia = mapper.convertValue(p, Map.class);
         copia.remove("code");
-        if ("aguardando".equalsIgnoreCase(String.valueOf(p.getStatus())) || "pendente".equals(p.getExtra().get("confirmacaoCliente"))) {
+        boolean pendente = "pendente".equals(p.getExtra().get("confirmacaoCliente"));
+        if ("aguardando".equalsIgnoreCase(String.valueOf(p.getStatus())) || pendente) {
             copia.remove("address"); copia.remove("lat"); copia.remove("lng");
+        }
+        /* Profissional do pedido: o e-mail do cliente segue a regra do telefone e do endereço (só depois que o cliente
+           confirma), e com o pedido cancelado ele perde os dados de contato do cliente. */
+        boolean souPro = email != null && p.getProEmail() != null && email.trim().equalsIgnoreCase(p.getProEmail().trim());
+        boolean cancelado = "cancelado".equalsIgnoreCase(String.valueOf(p.getStatus()));
+        if (souPro && (pendente || cancelado)) {
+            copia.remove("clientEmail"); copia.remove("clientPhone");
+            /* Contato escrito nas notas some como na oportunidade. */
+            if (copia.get("notes") instanceof String n) copia.put("notes", OportunidadePedidoDto.semContato(n));
+            if (cancelado) { copia.remove("address"); copia.remove("lat"); copia.remove("lng"); }
         }
         return copia;
     }

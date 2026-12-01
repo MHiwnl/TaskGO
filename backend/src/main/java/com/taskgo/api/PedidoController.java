@@ -42,8 +42,11 @@ public class PedidoController {
     @PostMapping("/estimar")
     public PedidoEstimativa estimar(@RequestBody PedidoEstimativa pedido, Authentication auth) {
         pedido.setId(null);
-        pedido.setEmailCliente(auth != null && auth.getPrincipal() instanceof TaskgoPrincipal p && "cliente".equalsIgnoreCase(p.tipo()) ? p.email() : null);
-        return repository.save(pedido);
+        String email = auth != null && auth.getPrincipal() instanceof TaskgoPrincipal p && "cliente".equalsIgnoreCase(p.tipo()) ? p.email() : null;
+        pedido.setEmailCliente(email);
+        /* Sem cliente logado, ninguém lê a estimativa depois (listar é pelo e-mail): devolve sem gravar,
+           para o endpoint público não virar inserção anônima ilimitada no banco. */
+        return email == null ? pedido : repository.save(pedido);
     }
 
     private TaskgoPrincipal principal(Authentication auth) {

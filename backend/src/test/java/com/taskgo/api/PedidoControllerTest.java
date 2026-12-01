@@ -22,8 +22,26 @@ class PedidoControllerTest {
         var auth=UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());
         assertEquals("eletrica",controller.listar(auth,0,20,null,"id,desc").getBody().content().get(0).servico());
     }
-    @Test void estimarSalvaPedidoRecebido(){
+    /* Regressão: o endpoint é público; anônimo gravava sem limite linhas que ninguém lê. */
+    @Test void estimarAnonimoDevolveSemGravar(){
+        PedidoEstimativa p=new PedidoEstimativa();p.setServico("hidraulica");p.setEmailCliente("outro@taskgo.com");
+        assertSame(p,controller.estimar(p,null));
+        assertNull(p.getEmailCliente(),"e-mail enviado pelo cliente é ignorado");
+        verify(repository,never()).save(any());
+    }
+    @Test void estimarProfissionalLogadoNaoGrava(){
+        var principal=new TaskgoPrincipal(9L,"pro@b.com","Pro","profissional",null);
+        var auth=UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());
+        PedidoEstimativa p=new PedidoEstimativa();p.setServico("eletrica");
+        controller.estimar(p,auth);
+        assertNull(p.getEmailCliente());verify(repository,never()).save(any());
+    }
+    @Test void estimarClienteLogadoGravaComOEmailDaSessao(){
+        var principal=new TaskgoPrincipal(4L,"a@b.com","Ana","cliente",null);
+        var auth=UsernamePasswordAuthenticationToken.authenticated(principal,null,principal.getAuthorities());
         PedidoEstimativa p=new PedidoEstimativa();p.setServico("hidraulica");p.setEmailCliente("outro@taskgo.com");when(repository.save(p)).thenReturn(p);
-        assertSame(p,controller.estimar(p,null));assertNull(p.getEmailCliente());verify(repository).save(p);
+        assertSame(p,controller.estimar(p,auth));
+        assertEquals("a@b.com",p.getEmailCliente(),"identidade vem da sessão, não do corpo");
+        verify(repository).save(p);
     }
 }

@@ -21,6 +21,9 @@ public interface PedidoContratadoRepository extends JpaRepository<Pedido, String
     @Query("select lower(p.proEmail), sum(case when lower(p.status) = 'concluido' then 1 else 0 end), avg(case when p.id in (select x.pedidoId from Proposta x) then null when p.acceptedAt - p.created > 86400000 then 86400000 else p.acceptedAt - p.created end) from Pedido p where lower(p.proEmail) in :emails and p.created > :desde and p.created is not null and p.acceptedAt is not null and p.acceptedAt >= p.created group by lower(p.proEmail)")
     List<Object[]> metricasDe(@Param("emails") java.util.Collection<String> emails, @Param("desde") long desde);
     java.util.Optional<Pedido> findByIdAndStatusIgnoreCaseAndProEmailIsNull(String id, String status);
+    /* Foto do cliente (VisibilidadePedido): relação com um pedido dele, ou um pedido aberto dele. */
+    boolean existsByClientEmailIgnoreCaseAndProEmailIgnoreCaseAndStatusNotIn(String clientEmail, String proEmail, java.util.Collection<String> status);
+    List<Pedido> findByClientEmailIgnoreCaseAndStatusIgnoreCaseAndProEmailIsNull(String clientEmail, String status);
     /* Pedidos abertos recentes: o Chamar Agora procura entre eles os que estão chamando profissionais. */
     @Query("select p from Pedido p where lower(p.status) = 'aguardando' and p.created > :desde order by p.created desc")
     List<Pedido> abertosDesde(@Param("desde") long desde);
