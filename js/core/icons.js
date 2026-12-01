@@ -71,6 +71,7 @@ const I = {
   crown:'<path d="m2 6 4.5 4L12 3l5.5 7L22 6l-2 12H4L2 6Z"/>',
   alert:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  acesso:'<circle cx="12" cy="4.2" r="1.4"/><path d="M4.5 8h15M12 8v6.5M12 14.5l-3 6M12 14.5l3 6"/>',
   target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   award:'<circle cx="12" cy="8" r="6"/><path d="m8.2 13.1-1.2 7.9 5-3 5 3-1.2-7.9"/>',
   zap2:'<path d="M12 2v6"/><path d="m4.9 4.9 4.2 4.2"/><path d="M2 12h6"/>',

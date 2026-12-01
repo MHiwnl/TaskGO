@@ -7,6 +7,9 @@ function parseHash(){
   const q={};
   if(queryPart)queryPart.split('&').forEach(kv=>{const[a,b]=kv.split('=');q[decodeURIComponent(a)]=decodeURIComponent(b||'');});
   let page=parts[0]||'home',sub=parts[1]||'',id=parts[2]||'';
+  /* URLs intuitivas que as pessoas digitam ou compartilham, mas que não são páginas próprias: levam à página real em vez de cair na home. */
+  if(page==='faq'){page='ajuda';sub='';id='';}
+  else if(page==='cadastro'){page='entrar';sub='';id='';if(!q.tipo)q.tipo='cliente';}/* abre já em "criar conta", não no login */
   /* Endereços antigos: o uso saiu do painel e de Contratar para a área (#/app). O painel tem duas telas: Perfil (#/painel) e Configurações (#/painel/config). */
   if(page==='painel'&&sub&&sub!=='config'){page='app';}
   else if(page==='contratar'){page='app';id='';sub='contratar';}

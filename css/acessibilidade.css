@@ -19,9 +19,10 @@
 /* Ação longa dentro de bloco de texto pode quebrar linha em telas de 320 px. */
 .setas .btn{white-space:normal;max-width:100%;text-align:left}
 
-/* Botão fixo do painel: fica à esquerda, acima da borda inferior. */
-.a11y-abrir{position:fixed;left:16px;bottom:16px;z-index:900;min-height:44px;padding:10px 14px;background:var(--bg);border:1px solid var(--line-strong);color:var(--text);font-family:var(--font-mono);font-size:.8rem;font-weight:600;cursor:pointer}
-.a11y-abrir:hover{background:var(--text);color:var(--bg)}
+/* Botão fixo do painel: círculo só com ícone, à esquerda, espelhando o botão de ajuda (.fab-help) do outro canto — ocupa menos e não cobre conteúdo. Fica visível também no celular, por ser de acessibilidade. */
+.a11y-abrir{position:fixed;left:16px;bottom:16px;z-index:900;width:52px;height:52px;display:grid;place-items:center;background:var(--bg);border:1px solid var(--line-strong);color:var(--text);border-radius:50%;cursor:pointer}
+.a11y-abrir svg{width:21px;height:21px;stroke:currentColor;fill:none}
+.a11y-abrir:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 .a11y-titulo{margin-bottom:8px}
 .a11y-opcoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:18px 0}
 .a11y-op{min-height:44px;padding:10px 12px;background:transparent;border:1px solid var(--line-strong);color:var(--text);font-family:var(--font-mono);font-size:.84rem;text-align:left;cursor:pointer}

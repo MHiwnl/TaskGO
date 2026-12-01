@@ -85,7 +85,8 @@ document.addEventListener('input',e=>{
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a11y]');if(b)a11yAcao(b.dataset.a11y);});
 document.addEventListener('DOMContentLoaded',()=>{
   const b=document.createElement('button');
-  b.type='button';b.id='a11yAbrir';b.className='a11y-abrir';b.textContent='Acessibilidade';
+  b.type='button';b.id='a11yAbrir';b.className='a11y-abrir';b.innerHTML=ic('acesso');
+  b.setAttribute('aria-label','Acessibilidade');b.title='Acessibilidade';
   b.setAttribute('aria-haspopup','dialog');b.onclick=a11yAbrirPainel;
   document.body.appendChild(b);
 });

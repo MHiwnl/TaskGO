@@ -144,6 +144,8 @@
 
 /* Chamado na tela do profissional */
 .convites-agora{position:fixed;left:50%;bottom:18px;z-index:2000;width:min(520px,calc(100vw - 32px));transform:translateX(-50%)}
+/* No celular o banner ocupa quase toda a largura e alcança o canto; sobe acima do botão de acessibilidade (círculo de 52px no canto inferior esquerdo) para não cobri-lo. No desktop o banner é estreito e centralizado, não encosta nos cantos. */
+@media(max-width:560px){.convites-agora{bottom:84px}}
 .convite{padding:18px 20px;background:var(--bg);border:1px solid var(--line-strong);border-top:3px solid var(--danger)}
 .convite-topo{position:relative;display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
 .convite-topo b{font-size:1.05rem;color:var(--danger-text)}
